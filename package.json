@@ -8,7 +8,9 @@
   "scripts": {
     "prepare-web": "node scripts/prepare.js",
     "start": "node scripts/prepare.js && electron .",
-    "dist": "node scripts/prepare.js && electron-builder --mac dir --arm64 --x64 -c.mac.identity=null"
+    "dist": "node scripts/prepare.js && electron-builder --mac dir --arm64 --x64 -c.mac.identity=null",
+    "postinstall": "node scripts/prepare.js",
+    "mac": "node scripts/prepare.js && electron-builder --mac dir -c.mac.identity=null"
   },
   "dependencies": {
     "node-hid": "3.4.0"
@@ -22,7 +24,12 @@
     "appId": "be.lumipiano.app",
     "productName": "Lumi Piano",
     "npmRebuild": false,
-    "files": ["main.js", "preload.js", "app/**/*", "package.json"],
+    "files": [
+      "main.js",
+      "preload.js",
+      "app/**/*",
+      "package.json"
+    ],
     "mac": {
       "category": "public.app-category.music",
       "icon": "build/icon.png",
