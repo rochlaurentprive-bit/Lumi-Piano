@@ -1619,8 +1619,9 @@ cv.addEventListener('pointermove',e=>{if(!touches.has(e.pointerId))return;const 
 const up=e=>{const o=touches.get(e.pointerId);if(o!=null){noteOff(o);touches.delete(e.pointerId)}};
 cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
 /* KMAP */const KMAP={KeyZ:48,KeyS:49,KeyX:50,KeyD:51,KeyC:52,KeyV:53,KeyG:54,KeyB:55,KeyH:56,KeyN:57,KeyJ:58,KeyM:59,KeyQ:60,Digit2:61,KeyW:62,Digit3:63,KeyE:64,KeyR:65,Digit5:66,KeyT:67,Digit6:68,KeyY:69,Digit7:70,KeyU:71,KeyI:72};
-addEventListener('keydown',e=>{if(e.code==='Space'&&!/INPUT|TEXTAREA|SELECT/.test((document.activeElement||{}).tagName||'')){e.preventDefault();if(document.activeElement&&document.activeElement.blur)document.activeElement.blur();if(!e.repeat){ensureAudio();setPedal(true,'kbd')}return}if(e.repeat||e.metaKey||e.ctrlKey)return;if(e.key==='Escape'&&S.mode!=='home'){goHome();return}const m=KMAP[e.code];if(m!=null){ensureAudio();noteOn(m,'kbd');e.preventDefault()}});
-addEventListener('keyup',e=>{if(e.code==='Space'){setPedal(false,'kbd');return}const m=KMAP[e.code];if(m!=null)noteOff(m)});
+const isTyping=e=>{const t=e.target&&e.target.closest?e.target:document.activeElement;return !!(t&&(/INPUT|TEXTAREA|SELECT/.test(t.tagName)||t.isContentEditable))};
+addEventListener('keydown',e=>{if(isTyping(e))return;if(e.code==='Space'){e.preventDefault();if(document.activeElement&&document.activeElement.blur)document.activeElement.blur();if(!e.repeat){ensureAudio();setPedal(true,'kbd')}return}if(e.repeat||e.metaKey||e.ctrlKey)return;if(e.key==='Escape'&&S.mode!=='home'){goHome();return}const m=KMAP[e.code];if(m!=null){ensureAudio();noteOn(m,'kbd');e.preventDefault()}});
+addEventListener('keyup',e=>{if(isTyping(e))return;if(e.code==='Space'){setPedal(false,'kbd');return}const m=KMAP[e.code];if(m!=null)noteOff(m)});
 
 /* ================= CAMÉRA ================= */
 const playPos=new THREE.Vector3(),playLook=new THREE.Vector3(0,0,-8),look=new THREE.Vector3(0,0,-4),camT=new THREE.Vector3(),lookT=new THREE.Vector3();
