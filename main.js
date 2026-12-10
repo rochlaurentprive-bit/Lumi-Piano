@@ -50,9 +50,10 @@ function clear() { if (kb) write(new Array(kb.n).fill(0)); }
 ipcMain.on('lights', (_e, keys) => {
   if (!openKb()) return;
   const buf = new Array(kb.n).fill(0);
-  for (const [note, br] of keys || []) {
+  for (const [note, br, hue] of keys || []) {
     const k = note - kb.low;
-    if (k >= 0 && k < kb.n) buf[k] = (HUE[((note % 12) + 12) % 12] << 2) | Math.max(0, Math.min(3, br | 0));
+    const h = hue != null ? hue : HUE[((note % 12) + 12) % 12];
+    if (k >= 0 && k < kb.n) buf[k] = (h << 2) | Math.max(0, Math.min(3, br | 0));
   }
   write(buf);
 });
