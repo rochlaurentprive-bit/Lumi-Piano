@@ -178,6 +178,7 @@ button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
 @keyframes enx{50%{transform:translateY(-4px) scale(1.08)}}#bubble .earr{opacity:.4}
 #bubble .erep{margin-top:10px;padding:8px 16px;border-radius:14px;border:1px solid var(--line);background:rgba(255,255,255,.08);color:#fff;font:600 15px Fredoka;cursor:pointer}
 #settings .vvrow,.vvrow{display:flex;align-items:center;gap:10px}.vvrow input{flex:1}.vvrow b{min-width:52px;text-align:right;font-weight:600}
+#tPrev .vlv{margin:8px 0 4px}#tPrev li.vs-me{color:#ffd23f}#tPrev li.vs-up{color:#ff9f1c}#tPrev li.vs-easy,#tPrev li.vs-learn{opacity:.8}
 #bubble .edots{display:flex;gap:8px;justify-content:center;margin-top:6px}
 #bubble .edots i{width:14px;height:14px;border-radius:50%;background:rgba(255,255,255,.18)}#bubble .edots i.on{background:#3ddc84;box-shadow:0 0 10px #3ddc84}
 #count{position:absolute;left:50%;top:40%;transform:translate(-50%,-50%);font:700 clamp(80px,16vw,160px)/1 Fredoka;color:#fff;text-shadow:0 0 40px #8a6bff,0 0 90px #ff4d6d;pointer-events:none}
@@ -363,7 +364,7 @@ kbd{font:700 13px Nunito;background:rgba(255,255,255,.12);padding:1px 6px;border
 <div class="modal" id="atelier" hidden>
   <div class="card set wide">
     <h2 style="text-align:center">Atelier tablatures</h2>
-    <p style="text-align:center;margin:6px 0 14px">Colle une tablature de piano en lettres. Lumi Piano mesure sa difficulté et la découpe en petits exercices, du plus facile au morceau complet.</p>
+    <p style="text-align:center;margin:6px 0 14px">Colle une tablature ou importe un fichier MIDI. Lumi Piano mesure sa difficulté et prépare plusieurs versions du morceau : une à ton niveau, des plus faciles, et des défis pour monter jusqu’à l’original.</p>
     <h3>Titre</h3>
     <input type="text" id="tTitle" placeholder="Ex. : Mon morceau préféré" maxlength="60">
     <h3>Tablature</h3>
@@ -723,6 +724,38 @@ function ladder(tab){
   else steps.push({t:'Le morceau à vitesse normale',s:'Comme un pro',evs:rh,bpm});
   return{...a,shift,steps}
 }
+// ---------- versions adaptées au niveau du joueur ----------
+function playerLvl(){const st=P.stars||{};const n=Object.values(st).filter(s=>s>=2).length;let lv=n<4?1:n<10?2:n<18?3:n<28?4:5;
+  Object.keys(st).forEach(id=>{const m=/^tab:(.+):v(\d)$/.exec(id);if(m&&st[id]>=2)lv=Math.max(lv,Math.min(5,+m[2]))});return lv}
+function arrangeAll(full){
+  const cp=l=>l.map(e=>({t:e.t,dur:e.dur,notes:e.notes.slice(),hands:e.hands.slice(),fingers:(e.fingers||[]).slice()}));
+  const merge=list=>{const by=new Map();list.forEach(e=>{const k=Math.round(e.t*4)/4;if(!by.has(k))by.set(k,{t:k,notes:[],hands:[]});const o=by.get(k);e.notes.forEach((m,i)=>{if(!o.notes.includes(m)){o.notes.push(m);o.hands.push(e.hands[i])}})});
+    const ts=[...by.keys()].sort((a,b)=>a-b);return ts.map((t,i)=>{const o=by.get(t);o.dur=Math.max(.25,Math.min(4,ts[i+1]!=null?ts[i+1]-t:2));o.fingers=o.notes.map(()=>0);return o})};
+  const top=e=>{const r=e.notes.map((m,i)=>i).filter(i=>e.hands[i]==='R');if(!r.length)return null;const m=Math.max(...r.map(i=>e.notes[i]));return{t:e.t,dur:e.dur,notes:[m],hands:['R']}};
+  const top2=e=>{const r=e.notes.map((m,i)=>i).filter(i=>e.hands[i]==='R').map(i=>e.notes[i]).sort((a,b)=>b-a).slice(0,2);return r.length?{t:e.t,dur:e.dur,notes:r,hands:r.map(()=>'R')}:null};
+  const grid=(list,g)=>list.filter((e,i)=>i===0||Math.abs(e.t/g-Math.round(e.t/g))<.01);
+  const bass=(step)=>{const out=[];const T=full.length?full[full.length-1].t+full[full.length-1].dur:0;for(let b=0;b<T;b+=step){const ev=full.filter(e=>e.t>=b-.01&&e.t<b+Math.min(step,1)&&e.hands.includes('L'));if(!ev.length)continue;const ls=ev.flatMap(e=>e.notes.filter((m,i)=>e.hands[i]==='L'));out.push({t:b,dur:step,notes:[Math.min(...ls)],hands:['L']})}return out};
+  const mel=full.map(top).filter(Boolean),lh=full.some(e=>e.hands.includes('L'));
+  const V=[
+    {k:1,n:L2('Mélodie, rythme simplifié','Melody, simple rhythm'),evs:merge(grid(mel,1)),tf:.7},
+    {k:2,n:L2('Mélodie','Melody'),evs:merge(grid(mel,.5)),tf:.78},
+    lh?{k:3,n:L2('Mélodie + basse sur le 1er temps','Melody + bass on beat 1'),evs:merge([...grid(mel,.5),...bass(4)]),tf:.82}
+      :{k:3,n:L2('Mélodie, rythme exact','Melody, exact rhythm'),evs:merge(mel),tf:.85},
+    lh?{k:4,n:L2('Mélodie + accords à 2 notes + basse','Melody + 2-note chords + bass'),evs:merge([...full.map(top2).filter(Boolean),...bass(2)]),tf:.9}
+      :{k:4,n:L2('Mélodie + accords à 2 notes','Melody + 2-note chords'),evs:merge(full.map(top2).filter(Boolean)),tf:.92},
+    {k:5,n:L2('Version originale','Original version'),evs:merge(cp(full)),tf:1}];
+  const out=[];let prev='';V.forEach(v=>{if(!v.evs.length)return;const sig=JSON.stringify(v.evs.map(e=>[e.t,e.notes]));if(sig===prev)return;prev=sig;prepare(v.evs);v.level=analyse(v.evs).level;out.push(v)});
+  for(let i=1;i<out.length;i++)out[i].level=Math.max(out[i].level,out[i-1].level);return out}
+function versionsLadder(tab){
+  const base=ladder(tab);if(!base)return null;const{evs}=prepare(tab.evs?tab.evs.map(e=>({...e,notes:e.notes.slice(),hands:e.hands.slice()})):parseAny(tab.src));
+  const vs=arrangeAll(evs),pl=playerLvl(),bpm=tab.bpm||88;let at=0;vs.forEach((v,i)=>{if(v.level<=pl)at=i});
+  const steps=[];const atV=vs[at];
+  const ph=[];let cur=[];atV.evs.forEach((e,i)=>{cur.push(e);if(cur.length>=10||(cur.length>=6&&e.dur>=1.5)||i===atV.evs.length-1){ph.push(cur);cur=[]}});
+  if(ph.length>1&&ph[ph.length-1].length<4){const l=ph.pop();ph[ph.length-1].push(...l)}
+  if(ph.length>2)ph.forEach((p,i)=>{const t0=p[0].t;steps.push({vid:'p'+i,t:L2('Phrase ','Phrase ')+(i+1)+' / '+ph.length,s:L2('Pour apprendre ta version, tout doux','To learn your version, gently'),evs:p.map(e=>({...e,t:e.t-t0})),bpm:bpm*atV.tf*.8,tag:'learn'})});
+  vs.forEach((v,i)=>{const tag=i<at?'easy':i===at?'me':'up';
+    steps.push({vid:'v'+v.k,t:L2('Version ','Version ')+v.k+' · '+v.n,s:`${LVL[v.level-1]} ${v.level}/5`+(tag==='me'?L2(' · ⭐ À ton niveau',' · ⭐ Your level'):tag==='up'?(i===at+1?L2(' · 🔥 Petit défi',' · 🔥 Small challenge'):L2(' · 🚀 Grand défi',' · 🚀 Big challenge')):L2(' · Plus facile',' · Easier')),evs:v.evs,bpm:bpm*v.tf,tag,level:v.level})});
+  return{...base,steps,pl,atLevel:atV.level,versions:vs.length}}
 function buildLessons(){
   CH.length=BASE_CH;L=BASE.slice();
   const add=(tab,grp,user)=>{const r=ladder(tab);if(!r)return;const ci=CH.length;
@@ -730,7 +763,10 @@ function buildLessons(){
     r.steps.forEach((s,i)=>L.push({id:'tab:'+tab.id+':'+i,ch:ci,type:'song',t:s.t,s:s.s,bpm:Math.round(s.bpm),evs:s.evs,first:i===0,
       intro:i===0?`${LVL[r.level-1]} (${r.level}/5) : on y va par petits morceaux.${r.shift?' Transposé pour tenir sur l’écran.':''}`:''}))};
   LIB.map(t=>[t,ladder(t)]).sort((a,b)=>a[1].level-b[1].level).forEach(([t])=>add(t,'lib'));
-  (P.tabs||[]).forEach(t=>add(t,'mine',true));
+  (P.tabs||[]).forEach(t=>{const r=versionsLadder(t);if(!r)return;const ci=CH.length;
+    CH.push({n:t.t,c:LVC[r.level-1],grp:'mine',lvl:r.level,user:t.id});
+    r.steps.forEach((s,i)=>L.push({id:'tab:'+t.id+':'+s.vid,ch:ci,type:'song',t:s.t,s:s.s,bpm:Math.round(s.bpm),evs:s.evs,first:i===0,tag:s.tag,
+      intro:i===0?L2(`Ton niveau : ${r.pl}/5. Je t’ai préparé des versions de ce morceau, de la plus simple à l’originale (${r.level}/5). Commence par la tienne, puis relève les défis !`,`Your level: ${r.pl}/5. I made versions of this piece, from the simplest to the original (${r.level}/5). Start with yours, then take on the challenges!`):s.tag==='up'?L2('Un cran au-dessus : prends ton temps, baisse le tempo si besoin.','One step up: take your time, lower the tempo if needed.'):''}))});
 }
 const TITLES=['Débutant curieux','Petites mains','Doigts agiles','Musicien en herbe','Virtuose du salon','Maestro lumineux','Légende du clavier'];
 
@@ -750,7 +786,7 @@ const lvl=xp=>Math.floor(xp/250)+1;
 /* ================= LANGUES (FR / EN) ================= */
 const LANG=()=>P.set.lang==='en'?'en':'fr';
 const L2=(f,e)=>LANG()==='en'?e:f;
-const ENT=new Map(Object.entries({"Volume de la voix":"Voice volume","Journal de diagnostic":"Diagnostic log","Lumi Piano note les erreurs, les saccades et le résultat de chaque exercice. En cas de souci, copie le journal et colle-le dans la conversation avec Claude.":"Lumi Piano records errors, stutters and the result of each exercise. If something goes wrong, copy the log and paste it into your conversation with Claude.","Copier le journal":"Copy log","Télécharger":"Download","Vérifier les exercices":"Check exercises","Effacer":"Clear","Journal vide.":"Log is empty.","Journal copié : colle-le dans la conversation.":"Log copied: paste it into the conversation.","Journal copié.":"Log copied.",
+const ENT=new Map(Object.entries({"Colle une tablature ou importe un fichier MIDI. Lumi Piano mesure sa difficulté et prépare plusieurs versions du morceau : une à ton niveau, des plus faciles, et des défis pour monter jusqu’à l’original.":"Paste a tab or import a MIDI file. Lumi Piano measures its difficulty and prepares several versions of the piece: one at your level, easier ones, and challenges that build up to the original.","Volume de la voix":"Voice volume","Journal de diagnostic":"Diagnostic log","Lumi Piano note les erreurs, les saccades et le résultat de chaque exercice. En cas de souci, copie le journal et colle-le dans la conversation avec Claude.":"Lumi Piano records errors, stutters and the result of each exercise. If something goes wrong, copy the log and paste it into your conversation with Claude.","Copier le journal":"Copy log","Télécharger":"Download","Vérifier les exercices":"Check exercises","Effacer":"Clear","Journal vide.":"Log is empty.","Journal copié : colle-le dans la conversation.":"Log copied: paste it into the conversation.","Journal copié.":"Log copied.",
 'Le piano en couleurs, sans solfège.':'Piano in colors, no sheet music needed.','Débutant curieux':'Curious beginner','Petites mains':'Little hands','Doigts agiles':'Nimble fingers','Musicien en herbe':'Budding musician','Virtuose du salon':'Living-room virtuoso','Maestro lumineux':'Shining maestro','Légende du clavier':'Keyboard legend',
 'Série':'Streak',"Aujourd'hui":'Today','Parcours guidé':'Guided path','Changer de méthode':'Change method','Trouve le Do':'Find C','Progrès':'Progress','Tablatures':'Tabs','Jeu libre':'Free play','Manuel':'Manual','Réglages':'Settings','Explorer par thème':'Explore by theme',"Touche le clavier pour l'essayer":'Touch the keyboard to try it',
 "Tourne l'écran à l'horizontale pour des touches plus grandes":'Turn your screen sideways for bigger keys','Bravo !':'Bravo!','précision':'accuracy','meilleur combo':'best combo','XP gagnés':'XP earned','Leçon suivante':'Next lesson','Rejouer':'Replay','Défi rythme':'Rhythm challenge','Accueil':'Home',
@@ -1485,17 +1521,17 @@ $('#tEx').onclick=()=>{$('#tSrc').value=TAB_EX;$('#tTitle').value='Ode à la joi
 $('#tSrc').oninput=()=>{$('#tMake').disabled=true;tabDraft=null};
 function showPrev(r,cut){
   if(!r){$('#tPrev').innerHTML='<div class="prev err">Je ne trouve aucune note. Vérifie que chaque ligne ressemble à « RH:4|e-d-c-| ».</div>';$('#tMake').disabled=true;return}
-  $('#tPrev').innerHTML=`<div class="prev"><b style="font-size:19px">${r.level}/5 · ${LVL[r.level-1]}</b><div class="lvbar">${[1,2,3,4,5].map(i=>`<i style="${i<=r.level?'background:'+LVC[r.level-1]:''}"></i>`).join('')}</div><div class="facts">${r.facts.map(f=>`<span>${f}</span>`).join('')}${cut?'<span>64 premiers temps gardés</span>':''}</div><ol>${r.steps.map(s=>`<li><b>${esc(s.t)}</b> · ${esc(s.s)}</li>`).join('')}</ol></div>`;$('#tMake').disabled=false}
-$('#tFile').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const r=midiToEvs(parseMidi(await f.arrayBuffer()));const t=$('#tTitle').value.trim()||f.name.replace(/\.midi?$/i,'').replace(/[_-]+/g,' ').slice(0,60);$('#tTitle').value=t;tabDraft={id:Date.now().toString(36),t,evs:r.evs,bpm:r.bpm};showPrev(ladder(tabDraft),r.cut)}catch(err){$('#tPrev').innerHTML=`<div class="prev err">${esc(err.message)}</div>`;$('#tMake').disabled=true}e.target.value=''};
+  $('#tPrev').innerHTML=`<div class="prev"><b style="font-size:19px">${r.level}/5 · ${LVL[r.level-1]}</b><div class="lvbar">${[1,2,3,4,5].map(i=>`<i style="${i<=r.level?'background:'+LVC[r.level-1]:''}"></i>`).join('')}</div><div class="facts">${r.facts.map(f=>`<span>${f}</span>`).join('')}${cut?'<span>64 premiers temps gardés</span>':''}</div>${r.pl?`<p class="vlv">${L2('Ton niveau','Your level')} : <b>${r.pl}/5</b> · ${L2('morceau original','original piece')} : <b>${r.level}/5</b></p>`:''}<ol>${r.steps.map(s=>`<li class="vs-${s.tag||''}"><b>${esc(s.t)}</b> · ${esc(s.s)}</li>`).join('')}</ol></div>`;$('#tMake').disabled=false}
+$('#tFile').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const r=midiToEvs(parseMidi(await f.arrayBuffer()));const t=$('#tTitle').value.trim()||f.name.replace(/\.midi?$/i,'').replace(/[_-]+/g,' ').slice(0,60);$('#tTitle').value=t;tabDraft={id:Date.now().toString(36),t,evs:r.evs,bpm:r.bpm};showPrev(versionsLadder(tabDraft),r.cut)}catch(err){$('#tPrev').innerHTML=`<div class="prev err">${esc(err.message)}</div>`;$('#tMake').disabled=true}e.target.value=''};
 $('#tAna').onclick=()=>{
   const src=$('#tSrc').value.trim(),t=$('#tTitle').value.trim()||'Mon morceau';
-  const r=src?ladder({id:'x',t,src}):null;
+  const r=src?versionsLadder({id:'x',t,src}):null;
   if(!r){$('#tPrev').innerHTML='<div class="prev err">Je ne trouve aucune note. Vérifie que chaque ligne ressemble à « RH:4|e-d-c-| ».</div>';return}
   tabDraft={id:Date.now().toString(36),t,src};
-  $('#tPrev').innerHTML=`<div class="prev"><b style="font-size:19px">${r.level}/5 · ${LVL[r.level-1]}</b><div class="lvbar">${[1,2,3,4,5].map(i=>`<i style="${i<=r.level?'background:'+LVC[r.level-1]:''}"></i>`).join('')}</div><div class="facts">${r.facts.map(f=>`<span>${f}</span>`).join('')}${r.shift?'<span>transposé de '+Math.abs(r.shift/12)+' octave'+(Math.abs(r.shift)>12?'s':'')+'</span>':''}</div><ol>${r.steps.map(s=>`<li><b>${esc(s.t)}</b> · ${esc(s.s)}</li>`).join('')}</ol></div>`;
+  $('#tPrev').innerHTML=`<div class="prev"><b style="font-size:19px">${r.level}/5 · ${LVL[r.level-1]}</b><div class="lvbar">${[1,2,3,4,5].map(i=>`<i style="${i<=r.level?'background:'+LVC[r.level-1]:''}"></i>`).join('')}</div><div class="facts">${r.facts.map(f=>`<span>${f}</span>`).join('')}${r.shift?'<span>transposé de '+Math.abs(r.shift/12)+' octave'+(Math.abs(r.shift)>12?'s':'')+'</span>':''}</div>${r.pl?`<p class="vlv">${L2('Ton niveau','Your level')} : <b>${r.pl}/5</b> · ${L2('morceau original','original piece')} : <b>${r.level}/5</b></p>`:''}<ol>${r.steps.map(s=>`<li class="vs-${s.tag||''}"><b>${esc(s.t)}</b> · ${esc(s.s)}</li>`).join('')}</ol></div>`;
   $('#tMake').disabled=false};
 $('#tMake').onclick=()=>{if(!tabDraft)return;if(tabDraft.t!==($('#tTitle').value.trim()||tabDraft.t))tabDraft.t=$('#tTitle').value.trim();P.tabs=[...(P.tabs||[]),tabDraft];save();buildLessons();$('#atelier').hidden=true;renderHome();
-  const i=L.findIndex(l=>l.id==='tab:'+tabDraft.id+':0');tabDraft=null;if(i>=0)startLesson(i)};
+  const mine=L.filter(l=>l.id.startsWith('tab:'+tabDraft.id+':')),st=mine.find(l=>l.tag==='learn')||mine.find(l=>l.tag==='me')||mine[0],i=st?L.indexOf(st):-1;tabDraft=null;if(i>=0)startLesson(i)};
 $('#freeBtn').onclick=()=>{ensureAudio();clearNotes();S={mode:'free'};buildKeyboard(P.set.kb&&P.set.kb!=='auto'?+P.set.kb:61);$('#tempoBox').hidden=$('#metBtn').hidden=true;$('#home').hidden=true;$('#tryme').hidden=true;$('#play').hidden=false;$('#pTitle').textContent='Jeu libre';$('#pBar').style.width='0';$('#combo').hidden=$('#pXp').hidden=true;bubble.innerHTML='<div class="hint">Joue ce que tu veux</div><p style="margin:4px 0 0">Tes notes s’envolent sur la piste de lumière.</p>';fitPlay()};
 $('#quit').onclick=()=>{$('#combo').hidden=$('#pXp').hidden=false;$('#tempoBox').hidden=$('#metBtn').hidden=false;goHome()};
 $('#rHome').onclick=goHome;$('#rAgain').onclick=()=>startLesson(S.li,S.rhythm);$('#rRhythm').onclick=()=>startLesson(S.li,true);$('#rNext').onclick=()=>{if(S.nextIdx!=null)startLesson(S.nextIdx)};
