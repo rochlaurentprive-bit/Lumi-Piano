@@ -177,6 +177,7 @@ button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
 #bubble .ech.ok{background:#3ddc84;border-color:#3ddc84;color:#06301a}#bubble .ech.nx{animation:enx 1s infinite;box-shadow:0 0 16px var(--c)}
 @keyframes enx{50%{transform:translateY(-4px) scale(1.08)}}#bubble .earr{opacity:.4}
 #bubble .erep{margin-top:10px;padding:8px 16px;border-radius:14px;border:1px solid var(--line);background:rgba(255,255,255,.08);color:#fff;font:600 15px Fredoka;cursor:pointer}
+#settings .vvrow,.vvrow{display:flex;align-items:center;gap:10px}.vvrow input{flex:1}.vvrow b{min-width:52px;text-align:right;font-weight:600}
 #bubble .edots{display:flex;gap:8px;justify-content:center;margin-top:6px}
 #bubble .edots i{width:14px;height:14px;border-radius:50%;background:rgba(255,255,255,.18)}#bubble .edots i.on{background:#3ddc84;box-shadow:0 0 10px #3ddc84}
 #count{position:absolute;left:50%;top:40%;transform:translate(-50%,-50%);font:700 clamp(80px,16vw,160px)/1 Fredoka;color:#fff;text-shadow:0 0 40px #8a6bff,0 0 90px #ff4d6d;pointer-events:none}
@@ -328,6 +329,8 @@ kbd{font:700 13px Nunito;background:rgba(255,255,255,.12);padding:1px 6px;border
     <h3>Voix du Chef Arpège</h3>
     <div class="seg" id="sVoice"><button data-v="male">Masculine</button><button data-v="female">Féminine</button><button data-v="off">Muette</button></div>
     <div class="row2"><button class="ghost" id="sVoiceTest">Écouter</button></div>
+    <h3>Volume de la voix</h3>
+    <div class="vvrow"><span>🔈</span><input type="range" id="sVVol" min="0" max="1" step="0.05"><span>🔊</span><b id="sVVolV"></b></div>
     <p class="note" data-en="Natural neural voices, recorded for Lumi Piano: Charon (male) or Despina (female), in both French and English.">Voix neuronales naturelles, enregistrées pour Lumi Piano : Charon (masculine) ou Despina (féminine), en français comme en anglais.</p>
     <h3>Pédale de sustain</h3>
     <p>Pédale MIDI (CC64) de ton clavier, barre d’espace ou bouton à l’écran.</p>
@@ -747,7 +750,7 @@ const lvl=xp=>Math.floor(xp/250)+1;
 /* ================= LANGUES (FR / EN) ================= */
 const LANG=()=>P.set.lang==='en'?'en':'fr';
 const L2=(f,e)=>LANG()==='en'?e:f;
-const ENT=new Map(Object.entries({"Journal de diagnostic":"Diagnostic log","Lumi Piano note les erreurs, les saccades et le résultat de chaque exercice. En cas de souci, copie le journal et colle-le dans la conversation avec Claude.":"Lumi Piano records errors, stutters and the result of each exercise. If something goes wrong, copy the log and paste it into your conversation with Claude.","Copier le journal":"Copy log","Télécharger":"Download","Vérifier les exercices":"Check exercises","Effacer":"Clear","Journal vide.":"Log is empty.","Journal copié : colle-le dans la conversation.":"Log copied: paste it into the conversation.","Journal copié.":"Log copied.",
+const ENT=new Map(Object.entries({"Volume de la voix":"Voice volume","Journal de diagnostic":"Diagnostic log","Lumi Piano note les erreurs, les saccades et le résultat de chaque exercice. En cas de souci, copie le journal et colle-le dans la conversation avec Claude.":"Lumi Piano records errors, stutters and the result of each exercise. If something goes wrong, copy the log and paste it into your conversation with Claude.","Copier le journal":"Copy log","Télécharger":"Download","Vérifier les exercices":"Check exercises","Effacer":"Clear","Journal vide.":"Log is empty.","Journal copié : colle-le dans la conversation.":"Log copied: paste it into the conversation.","Journal copié.":"Log copied.",
 'Le piano en couleurs, sans solfège.':'Piano in colors, no sheet music needed.','Débutant curieux':'Curious beginner','Petites mains':'Little hands','Doigts agiles':'Nimble fingers','Musicien en herbe':'Budding musician','Virtuose du salon':'Living-room virtuoso','Maestro lumineux':'Shining maestro','Légende du clavier':'Keyboard legend',
 'Série':'Streak',"Aujourd'hui":'Today','Parcours guidé':'Guided path','Changer de méthode':'Change method','Trouve le Do':'Find C','Progrès':'Progress','Tablatures':'Tabs','Jeu libre':'Free play','Manuel':'Manual','Réglages':'Settings','Explorer par thème':'Explore by theme',"Touche le clavier pour l'essayer":'Touch the keyboard to try it',
 "Tourne l'écran à l'horizontale pour des touches plus grandes":'Turn your screen sideways for bigger keys','Bravo !':'Bravo!','précision':'accuracy','meilleur combo':'best combo','XP gagnés':'XP earned','Leçon suivante':'Next lesson','Rejouer':'Replay','Défi rythme':'Rhythm challenge','Accueil':'Home',
@@ -845,7 +848,7 @@ function fillVoices(){}
 function speak(){}
 function speakKey(k){
   if(!k||P.set.voice==='off'||P.set.coach==='off')return;const vk=vKey();if(!VENV[vk]||!VENV[vk][k])return;
-  try{if(VCUR){VCUR.a.pause()}const a=new Audio('voices/'+vk+'/'+k+'.mp3');a.volume=Math.min(1,(P.set.vol||.8)+.15);
+  try{if(VCUR){VCUR.a.pause()}const a=new Audio('voices/'+vk+'/'+k+'.mp3');a.volume=Math.max(0,Math.min(1,P.set.vvol!=null?+P.set.vvol:Math.min(1,(P.set.vol||.8)+.15)));
     VCUR={a,env:VENV[vk][k]};CO.speaking=true;a.onended=a.onerror=()=>{if(VCUR&&VCUR.a===a){CO.speaking=false;VCUR=null}};
     const pr=a.play();if(pr&&pr.catch)pr.catch(()=>{CO.speaking=false;VCUR=null})}catch(e){CO.speaking=false}
 }
@@ -1171,7 +1174,7 @@ $('#sLogCopy').onclick=async()=>{try{await navigator.clipboard.writeText(logText
 $('#sLogDl').hidden=!window.lumiNative;$('#sLogDl').onclick=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([logText()],{type:'text/plain'}));a.download='lumi-piano-journal.txt';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000)};
 $('#sLogClear').onclick=()=>{LOG=[];logSave();logStat()};
 $('#sLogCheck').onclick=()=>{const pb=auditLessons();pb.forEach(x=>lg('lecon',x));$('#sLogStat').textContent=pb.length?pb.length+' problème(s) trouvé(s) : ajoutés au journal.':'Les '+L.length+' exercices sont complets.'};
-window.__lumi={audit:()=>auditLessons(),log:()=>LOG,get S(){return S},startLesson:(...a)=>startLesson(...a),find:id=>L.findIndex(l=>l.id===id)};
+window.__lumi={audit:()=>auditLessons(),log:()=>LOG,L:()=>L,get S(){return S},startLesson:(...a)=>startLesson(...a),find:id=>L.findIndex(l=>l.id===id)};
 function startLesson(i,rhythm=false){
   ensureAudio();
   const l=L[i];if(!l)return;hideAll();$('#play').hidden=false;$('#home').hidden=true;$('#tryme').hidden=true;
@@ -1520,6 +1523,8 @@ async function setupOut(){
 }
 $('#sSound').onclick=e=>{const b=e.target.closest('button');if(!b)return;P.set.sound=b.dataset.v;segs();save();setupOut()};
 $('#sOut').onchange=()=>{const o=MA&&MA.outputs.get($('#sOut').value);if(o){if(OUT)[...outHeld].forEach(vOff);OUT=o;P.set.outName=o.name;save();setupOut()}};
+{const vv=$('#sVVol'),vl=$('#sVVolV'),show=()=>{const v=P.set.vvol!=null?+P.set.vvol:Math.min(1,(P.set.vol||.8)+.15);vv.value=v;vl.textContent=Math.round(v*100)+' %'};show();$('#setBtn').addEventListener('click',show);
+  let tt=0;vv.oninput=e=>{P.set.vvol=+e.target.value;save();vl.textContent=Math.round(P.set.vvol*100)+' %';if(VCUR)VCUR.a.volume=P.set.vvol;clearTimeout(tt);tt=setTimeout(()=>{if(!VCUR&&P.set.voice!=='off')$('#sVoiceTest').click()},450)}}
 $('#sVol').oninput=e=>{P.set.vol=+e.target.value;if(master)master.gain.value=P.set.vol;save()};
 const stat=t=>$('#sStat').textContent=t;
 /* ================= STATISTIQUES ================= */
