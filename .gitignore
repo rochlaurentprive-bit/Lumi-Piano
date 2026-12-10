@@ -3,3 +3,7 @@ app/
 dist/
 stage-*/
 .DS_Store
+android/.gradle/
+android/build/
+android/app/build/
+android/app/src/main/assets/
