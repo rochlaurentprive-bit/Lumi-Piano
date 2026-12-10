@@ -48,7 +48,8 @@ jobs:
             mkdir -p "stage-$arch"
             cp -R "$d/Lumi Piano.app" "stage-$arch/"
             ln -s /Applications "stage-$arch/Applications"
-            hdiutil create -volname "Lumi Piano" -srcfolder "stage-$arch" -ov -format UDZO "dist/Lumi-Piano-$arch.dmg"
+            for try in 1 2 3 4 5; do hdiutil create -volname "Lumi Piano" -srcfolder "stage-$arch" -ov -format UDZO "dist/Lumi-Piano-$arch.dmg" && break; echo "hdiutil occupé, nouvel essai"; sleep 8; done
+            [ -f "dist/Lumi-Piano-$arch.dmg" ]
           done
           ls -la dist/*.dmg
 
