@@ -1257,12 +1257,12 @@ function pop(text,m,col){const k=keys[m]?keys[m].userData:{x:0,bl:0};const v=new
 function songNote(m,src){
   const e=S.evs[S.idx];if(!e)return;
   if(S.rhythm){
-    for(let j=S.idx;j<S.evs.length;j++){const f=S.evs[j];if(f.t-S.play>.55)break;if(!f.done&&f.notes.includes(m)&&!f.got.has(m)&&Math.abs(f.t-S.play)<=.55){f.got.add(m);if(f.got.size===f.notes.length){f.done=true;good(m)}f.meshes[f.notes.indexOf(m)].userData.f=.001;return}}
+    for(let j=S.idx;j<S.evs.length;j++){const f=S.evs[j];if(f.t-S.play>.55)break;if(!f.done&&f.notes.includes(m)&&!f.got.has(m)&&Math.abs(f.t-S.play)<=.55){f.got.add(m);if(f.got.size===f.notes.length){f.done=true;f.meshes.forEach(me=>me.userData.f=.001);good(m)}return}}
     for(let j=S.idx-1;j>=0&&j>=S.idx-3;j--){const f=S.evs[j];if(f.notes.includes(m)&&Math.abs(f.t-S.play)<.9)return}
     if(e.t-S.play<1.2)bad(m,e.notes.find(n=>!e.got.has(n)));return}
   if(e.notes.includes(m)&&!e.got.has(m)){
-    if(src==='mic'&&e.notes.length>1&&m===Math.max(...e.notes))e.notes.forEach(n=>e.got.add(n));else e.got.add(m);
-    e.notes.forEach((n,j)=>{if(e.got.has(n)&&!e.meshes[j].userData.f)e.meshes[j].userData.f=.001});
+    if(src==='mic'&&e.notes.length>1&&m===Math.max(...e.notes)){e.notes.forEach(n=>e.got.add(n));e.micAll=1}else e.got.add(m);
+    if(e.got.size===e.notes.length)e.meshes.forEach(me=>{if(!me.userData.f)me.userData.f=.001});
     if(e.got.size===e.notes.length){e.done=true;e.at=performance.now();S.idx++;S.intro=S.idx<3?S.intro:'';good(m);setHint()}
   }else if(e.notes.includes(m))return;
   else{const pv=S.evs[S.idx-1];if(pv&&pv.notes.includes(m)&&performance.now()-(pv.at||0)<450)return;if(S.play>e.t-2)bad(m,e.notes.find(n=>!e.got.has(n)))}
@@ -1298,7 +1298,8 @@ function noteOn(m,src='touch',vel=.9){
   else if(S.mode==='echo')echoNote(m);
   else if(S.mode==='impro'&&S.phase!=='done'&&S.play>=0){if(isBlack(m)){good(m,true);if(Math.abs(S.play-Math.round(S.play))<.2){S.onbeat++;if(S.onbeat%8===0)pop('Pile sur le temps !',m,'#c06bff')}}else bad(m,null)}
 }
-function noteOff(m){while(m<LOW)m+=12;while(m>HIGH)m-=12;if(NLAST[m]){if(NLAST[m].off)return;NLAST[m].off=true}if(OUT&&outHeld.has(m))vOff(m);const k=keys[m];if(k)k.userData.held=Math.max(0,k.userData.held-1);if(!k||k.userData.held===0){if(PEDAL)SUS.add(m);else release(m)}}
+function chordRelease(m){if(S.mode!=='song'||!S.evs||S.phase==='done')return;for(let j=S.idx;j<S.evs.length&&j<S.idx+4;j++){const e=S.evs[j];if(!e.done&&e.notes.length>1&&e.got&&e.got.has(m)&&!e.micAll)e.got.delete(m)}}
+function noteOff(m){while(m<LOW)m+=12;while(m>HIGH)m-=12;chordRelease(m);if(NLAST[m]){if(NLAST[m].off)return;NLAST[m].off=true}if(OUT&&outHeld.has(m))vOff(m);const k=keys[m];if(k)k.userData.held=Math.max(0,k.userData.held-1);if(!k||k.userData.held===0){if(PEDAL)SUS.add(m);else release(m)}}
 
 // jeu libre : les notes s'envolent sur la piste
 const flyers=[];
