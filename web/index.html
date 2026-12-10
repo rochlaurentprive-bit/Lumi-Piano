@@ -216,6 +216,9 @@ button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
 .htip{margin:14px 0 8px;padding:10px 12px;border-radius:12px;background:rgba(255,210,63,.08);border:1px solid rgba(255,210,63,.3);font-size:14px}
 .hex{display:grid;gap:8px}.hexo{display:flex;gap:12px;align-items:center;text-align:left;padding:12px 14px;border-radius:14px;border:1px solid var(--line);background:rgba(61,220,132,.08);color:#fff;cursor:pointer;font:inherit}.hexo:hover{background:rgba(61,220,132,.16)}
 .hexo em{font-style:normal;display:grid;place-items:center;min-width:28px;height:28px;border-radius:50%;background:#3ddc84;color:#06301a;font-weight:800}.hexo span{display:flex;flex-direction:column;flex:1}.hexo small{color:var(--mut);font-size:13px}.hexo i{font-style:normal;color:#ffd23f;letter-spacing:1px}
+#synPanel{position:absolute;left:14px;bottom:14px;width:236px;padding:12px 14px;border-radius:18px;background:rgba(18,12,46,.82);border:1px solid rgba(255,77,210,.45);box-shadow:0 0 24px rgba(255,77,210,.2);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);z-index:5;display:flex;flex-direction:column;gap:7px;font-size:13px}
+#synPanel .sp-row{display:flex;flex-wrap:wrap;gap:5px}#synPanel button{padding:5px 9px;border-radius:10px;border:1px solid var(--line);background:rgba(255,255,255,.06);color:#fff;font:600 12px inherit;cursor:pointer}
+#synPanel button.on{background:#ff4dd2;border-color:#ff4dd2;color:#1a0a24}#synPanel label{display:flex;align-items:center;justify-content:space-between;gap:8px}#synPanel input{width:120px;accent-color:#ff4dd2}#synPanel small{color:var(--mut);font-size:11px;line-height:1.3}
 #bubble .edots{display:flex;gap:8px;justify-content:center;margin-top:6px}
 #bubble .edots i{width:14px;height:14px;border-radius:50%;background:rgba(255,255,255,.18)}#bubble .edots i.on{background:#3ddc84;box-shadow:0 0 10px #3ddc84}
 #count{position:absolute;left:50%;top:40%;transform:translate(-50%,-50%);font:700 clamp(80px,16vw,160px)/1 Fredoka;color:#fff;text-shadow:0 0 40px #8a6bff,0 0 90px #ff4d6d;pointer-events:none}
@@ -245,6 +248,9 @@ button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
   </header>
   <div id="scorePanel" hidden></div>
   <div id="judge"></div>
+  <div id="synPanel" hidden><b>🎛 Synthé</b><div class="sp-row"><button data-sp="bass">Basse</button><button data-sp="acid">Acid</button><button data-sp="lead">Lead</button><button data-sp="pad">Pad</button><button data-sp="pluck">Pluck</button></div>
+   <label>Filtre <input type="range" id="synCut" min="0" max="127" value="66"></label><label>Résonance <input type="range" id="synRes" min="0" max="127" value="50"></label><label>Écho <input type="range" id="synDly" min="0" max="127" value="64"></label>
+   <button id="synDr">🥁 Boîte à rythmes</button><small>Astuce : la molette de modulation de ton clavier ouvre et ferme le filtre.</small></div>
   <div id="tmwrap" hidden><span>En avance</span><div id="tmeter"></div><span>En retard</span></div>
   <div id="bubble"></div>
   <div id="count"></div>
@@ -662,7 +668,7 @@ function auditLessons(){const out=[];
   }catch(err){out.push(l.id+' : erreur '+err.message)}});return out}
 function addBass(evs,bass){bass.forEach((b,i)=>{const e=evs.find(e=>Math.abs(e.t-i*4)<.01);if(e){const m=midi(b);e.notes.unshift(m);e.fingers.unshift({48:5,52:3,55:1}[m]||5)}});return evs}
 
-const CH=[{n:'Premiers pas',c:'#ff4d6d'},{n:'Les cinq doigts',c:'#3ddc84'},{n:'Les grands airs',c:'#2ec4ff'},{n:'Deux mains',c:'#c06bff'},{n:'Gammes',c:'#ff9f1c'},{n:'Accords',c:'#6b7bff'},{n:'Rythme & styles',c:'#ffd23f'},{n:'Technique',c:'#3ddc84'}];
+const CH=[{n:'Premiers pas',c:'#ff4d6d'},{n:'Les cinq doigts',c:'#3ddc84'},{n:'Les grands airs',c:'#2ec4ff'},{n:'Deux mains',c:'#c06bff'},{n:'Gammes',c:'#ff9f1c'},{n:'Accords',c:'#6b7bff'},{n:'Rythme & styles',c:'#ffd23f'},{n:'Technique',c:'#3ddc84'},{n:'Synthé & électro',c:'#ff4dd2'}];
 // ---------- journal de diagnostic ----------
 const LOGK='lumipiano.log';let LOG=[];try{LOG=JSON.parse(localStorage.getItem(LOGK)||'[]')}catch(e){LOG=[]}
 let logT=0;function logSave(){clearTimeout(logT);logT=setTimeout(()=>{try{localStorage.setItem(LOGK,JSON.stringify(LOG.slice(-400)))}catch(e){}},400)}
@@ -714,7 +720,16 @@ const BASE=[
 {id:'glam',ch:7,type:'song',t:'Gamme de La mineur',s:'La gamme triste',bpm:66,intro:'La mineur harmonique : comme Do, mais on commence sur La et le Sol devient Sol♯.',seq:'A3/1/1 B3/1/2 C4/1/3 D4/1/1 E4/1/2 F4/1/3 G#4/1/4 A4/2/5 G#4/1/4 F4/1/3 E4/1/2 D4/1/1 C4/1/3 B3/1/2 A3/2/1'},
 {id:'inv',ch:7,type:'find',t:'Renversements de Do',s:'Le même accord, 3 positions',bpm:50,intro:'Do-Mi-Sol, puis Mi-Sol-Do, puis Sol-Do-Mi : mêmes notes, autre ordre. Ça évite de grands sauts.',seq:'C4+E4+G4/2/1+3+5 E4+G4+C5/2/1+2+5 G4+C5+E5/2/1+3+5 E4+G4+C5/2/1+2+5 C4+E4+G4/3/1+3+5'},
 {id:'arpc',ch:7,type:'song',t:'Arpège de Do sur 2 octaves',s:'Le pouce passe sous le 3',bpm:60,intro:'Do-Mi-Sol avec 1-2-3, le pouce passe sous la main pour le Do suivant, puis 1-2-3-5.',seq:'C4/1/1 E4/1/2 G4/1/3 C5/1/1 E5/1/2 G5/1/3 C6/2/5 G5/1/3 E5/1/2 C5/1/1 G4/1/3 E4/1/2 C4/2/1'},
-{id:'stacc',ch:7,type:'song',t:'Détaché et lié',s:'Toucher court, toucher long',bpm:76,intro:'Notes courtes : rebondis sur la touche. Notes longues : enchaîne sans trou. Contrôle de la durée.',seq:'C4/.5/1 R/.5 D4/.5/2 R/.5 E4/.5/3 R/.5 F4/.5/4 R/.5 G4/2/5 F4/1/4 E4/1/3 D4/1/2 C4/2/1 E4/.5/3 R/.5 G4/.5/5 R/.5 C4/3/1'}
+{id:'stacc',ch:7,type:'song',t:'Détaché et lié',s:'Toucher court, toucher long',bpm:76,intro:'Notes courtes : rebondis sur la touche. Notes longues : enchaîne sans trou. Contrôle de la durée.',seq:'C4/.5/1 R/.5 D4/.5/2 R/.5 E4/.5/3 R/.5 F4/.5/4 R/.5 G4/2/5 F4/1/4 E4/1/3 D4/1/2 C4/2/1 E4/.5/3 R/.5 G4/.5/5 R/.5 C4/3/1'},
+{id:'syn1',ch:8,type:'find',synth:'lead',t:'Ton premier son de synthé',s:'Oscillateur, filtre, enveloppe',bpm:70,intro:'Un synthé fabrique le son avec un oscillateur, puis le sculpte avec un filtre. Joue les notes, et tourne la molette de modulation (ou le curseur Filtre) pour entendre le son s’ouvrir.',seq:'C4/2/1 E4/2/3 G4/2/5 E4/2/3 C4/4/1'},
+{id:'syn2',ch:8,type:'song',synth:'bass',drums:true,t:'La basse house',s:'Sur la boîte à rythmes',bpm:100,intro:'La basse joue sur chaque temps, avec la grosse caisse. Main gauche : La, Fa, Sol, Do.',seq:'A2/1/3 A2/1/3 A2/1/3 A2/1/3 F2/1/5 F2/1/5 F2/1/5 F2/1/5 G2/1/4 G2/1/4 G2/1/4 G2/1/4 C3/1/1 C3/1/1 C3/1/1 C3/1/1'},
+{id:'syn3',ch:8,type:'song',synth:'pad',drums:true,pump:true,t:'Accords pad qui « pompent »',s:'L’effet sidechain',bpm:104,intro:'Des nappes de synthé tenues 4 temps. À chaque coup de grosse caisse, le son se baisse puis remonte : c’est le « pompage » de la musique électro.',seq:'A3+C4+E4/4/1+2+4 A3+C4+F4/4/1+2+5 G3+C4+E4/4/1+3+5 G3+B3+D4/4/1+3+5 A3+C4+E4/4/1+2+4 A3+C4+F4/4/1+2+5 G3+C4+E4/4/1+3+5 G3+B3+D4/4/1+3+5'},
+{id:'syn4',ch:8,type:'song',synth:'pluck',drums:true,t:'Arpège trance',s:'Les accords égrenés',bpm:104,intro:'Le son « pluck » et l’écho font briller l’arpège. Les notes de chaque accord tournent en boucle.',seq:'A3/.5/1 C4/.5/2 E4/.5/4 C4/.5/2 A3/.5/1 C4/.5/2 E4/.5/4 C4/.5/2 A3/.5/1 C4/.5/2 F4/.5/5 C4/.5/2 A3/.5/1 C4/.5/2 F4/.5/5 C4/.5/2 G3/.5/1 C4/.5/3 E4/.5/5 C4/.5/3 G3/.5/1 C4/.5/3 E4/.5/5 C4/.5/3 G3/.5/1 B3/.5/3 D4/.5/5 B3/.5/3 G3/.5/1 B3/.5/3 D4/.5/5 B3/.5/3'},
+{id:'syn5',ch:8,type:'song',synth:'acid',drums:true,hat16:true,t:'Riff acid',s:'Le son de l’acid house',bpm:104,intro:'Une petite basse répétitive au son « acid » qui siffle. Pendant que tu joues, tourne la molette pour ouvrir et fermer le filtre.',seq:'C3/.5/1 C3/.5/1 C4/.5/5 C3/.5/1 D#3/.5/2 C3/.5/1 G3/.5/4 A#3/.5/5 C3/.5/1 C3/.5/1 C4/.5/5 C3/.5/1 D#3/.5/2 F3/.5/3 D#3/.5/2 C3/.5/1 C3/.5/1 C3/.5/1 C4/.5/5 C3/.5/1 D#3/.5/2 C3/.5/1 G3/.5/4 A#3/.5/5 G3/.5/4 F3/.5/3 D#3/.5/2 F3/.5/3 C3/2/1'},
+{id:'syn6',ch:8,type:'song',synth:'lead',drums:true,t:'Mélodie synthwave',s:'Un lead des années 80',bpm:96,intro:'Une mélodie en La mineur avec un son « lead » qui vibre et un écho. Joue bien lié.',seq:'E4/1/3 D4/1/2 C4/1/1 D4/1/2 E4/2/3 G4/2/5 E4/1/3 D4/1/2 C4/2/1 A3/2/1 C4/1/1 D4/1/2 E4/1/3 G4/1/5 A4/2/5 G4/1/4 E4/1/2 D4/1/1 E4/1/2 C4/2/1 A3/4/1'},
+{id:'syn7',ch:8,type:'song',mode:'rhythm',synth:'pluck',drums:true,t:'Build-up et drop',s:'La montée puis l’explosion',bpm:110,intro:'Leçon rythmée : la même note de plus en plus vite (noires, croches, doubles croches), puis le « drop » sur un accord.',seq:'C4/1/1 C4/1/1 C4/1/1 C4/1/1 C4/.5/1 C4/.5/1 C4/.5/1 C4/.5/1 C4/.5/1 C4/.5/1 C4/.5/1 C4/.5/1 C4/.25/1 C4/.25/1 C4/.25/1 C4/.25/1 C4/.25/1 C4/.25/1 C4/.25/1 C4/.25/1 G4/.25/5 G4/.25/5 G4/.25/5 G4/.25/5 G4/.25/5 G4/.25/5 G4/.25/5 G4/.25/5 A3+C4+E4/4/1+2+4'},
+{id:'syn8',ch:8,type:'song',synth:'pad',drums:true,pump:true,t:'Basse et accords, deux mains',s:'Ton premier morceau électro',bpm:100,intro:'Main gauche : la basse sur le premier temps. Main droite : l’accord juste après. Comme un vrai producteur !',seq:'A2/1/3 A3+C4+E4/3/1+2+4 F2/1/5 A3+C4+F4/3/1+2+5 G2/1/4 G3+C4+E4/3/1+3+5 G2/1/4 G3+B3+D4/3/1+3+5 A2/1/3 A3+C4+E4/3/1+2+4 F2/1/5 A3+C4+F4/3/1+2+5 G2/1/4 G3+C4+E4/3/1+3+5 G2/1/4 G3+B3+D4/3/1+3+5'},
+{id:'synjam',ch:8,type:'impro',synth:'lead',drums:true,scale:[9,0,2,4,7],t:'Jam électro',s:'Improvise sur la boîte à rythmes',bpm:104,beats:48,intro:'Gamme pentatonique de La mineur (La, Do, Ré, Mi, Sol) : toutes les touches allumées sonnent bien ensemble. Change de son dans le panneau Synthé et amuse-toi !'}
 ];
 const TYPE={find:'Découverte',echo:'Écho',song:'Chanson',impro:'Impro'};
 const BASE_CH=CH.length;let L=[];
@@ -1008,19 +1023,55 @@ function ensureAudio(){
 }
 const VO={},SUS=new Set();let PEDAL=false;
 function tone(m,vel=1,hold=false){
-  if(!AC)return;const f=440*2**((m-69)/12),t=AC.currentTime,len=hold?9:2.6;if(hold)release(m,.03);
+  if(!AC)return;if(SYN.on&&S.mode!=='home')return synthTone(m,vel,hold);const f=440*2**((m-69)/12),t=AC.currentTime,len=hold?9:2.6;if(hold)release(m,.03);
   const g=AC.createGain();g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.3*vel,t+.006);g.gain.exponentialRampToValueAtTime(.1*vel,t+.3);g.gain.exponentialRampToValueAtTime(.0005,t+len);
   const lp=AC.createBiquadFilter();lp.type='lowpass';lp.frequency.setValueAtTime(Math.min(f*9,15000),t);lp.frequency.exponentialRampToValueAtTime(f*2,t+1.3);lp.connect(g);g.connect(master);
   const os=[];for(const[r,ty,a]of[[1,'triangle',1],[1.004,'sine',.5],[2,'sine',.32],[3,'sine',.1],[4,'sine',.05]]){const o=AC.createOscillator(),og=AC.createGain();o.type=ty;o.frequency.value=f*r;og.gain.value=a;o.connect(og);og.connect(lp);o.start(t);o.stop(t+len+.1);os.push(o)}
   if(hold)VO[m]={g,os};
 }
-function release(m,tc=.1){const v=VO[m];if(!v||!AC)return;delete VO[m];const t=AC.currentTime;try{const G=v.g.gain;if(G.cancelAndHoldAtTime)G.cancelAndHoldAtTime(t);else G.cancelScheduledValues(t);G.setTargetAtTime(.0001,t,tc);v.os.forEach(o=>{try{o.stop(t+tc*8)}catch(_){}})}catch(e){}}
+function release(m,tc=.1){const v=VO[m];if(!v||!AC)return;delete VO[m];if(v.r&&tc>=.1)tc=v.r*.35;const t=AC.currentTime;try{const G=v.g.gain;if(G.cancelAndHoldAtTime)G.cancelAndHoldAtTime(t);else G.cancelScheduledValues(t);G.setTargetAtTime(.0001,t,tc);v.os.forEach(o=>{try{o.stop(t+tc*8)}catch(_){}})}catch(e){}}
 function setPedal(on,src){if(P.set.pedal==='off')on=false;if(on===PEDAL)return;PEDAL=on;const b=document.getElementById('pedBtn');if(b)b.classList.toggle('on',on);
   if(OUT&&src!=='midi')try{OUT.send([0xB0,64,on?127:0])}catch(e){}
   if(!on){SUS.forEach(m=>{if(!(keys[m]&&keys[m].userData.held>0))release(m)});SUS.clear()}}
 let OUT=null;const outHeld=new Set();
 function vOn(m,vel){try{OUT.send([0x90,m,Math.max(1,Math.min(127,Math.round(vel*127)))]);outHeld.add(m)}catch(e){}}
 function vOff(m){try{OUT.send([0x80,m,0])}catch(e){}outHeld.delete(m)}
+
+/* ================= SYNTHÉ & BOÎTE À RYTHMES ================= */
+const SYNP={
+ bass:{n:'Basse',wave:'sawtooth',sub:1,cut:500,res:7,env:2200,dec:.22,a:.004,s:.7,r:.12,det:0,vol:.5},
+ acid:{n:'Acid',wave:'sawtooth',cut:300,res:19,env:3800,dec:.16,a:.003,s:.6,r:.08,det:0,vol:.42},
+ lead:{n:'Lead',wave:'square',cut:2200,res:3,env:2200,dec:.35,a:.01,s:.75,r:.25,det:9,vib:1,dly:.3,vol:.3},
+ pad:{n:'Pad',wave:'sawtooth',cut:1300,res:2,env:500,dec:1.6,a:.4,s:.85,r:1.2,det:16,vol:.22,dly:.15},
+ pluck:{n:'Pluck',wave:'sawtooth',cut:700,res:6,env:5000,dec:.13,a:.002,s:.0,r:.25,det:7,dly:.38,vol:.34}};
+const SYN={on:false,p:SYNP.lead,key:'lead',cut:1,res:1,dly:1,drums:false,bus:null,dlyIn:null,act:new Set(),step:-1};
+function synthBus(){if(SYN.bus||!AC)return;SYN.bus=AC.createGain();SYN.bus.gain.value=1;SYN.bus.connect(master);
+  const d=AC.createDelay(1.5),fb=AC.createGain(),wet=AC.createGain();d.delayTime.value=.375;fb.gain.value=.38;wet.gain.value=.35;SYN.dlyIn=AC.createGain();SYN.dlyIn.gain.value=0;
+  SYN.dlyIn.connect(d);d.connect(fb);fb.connect(d);d.connect(wet);wet.connect(SYN.bus);SYN.delay=d}
+function synthSet(k){SYN.key=k;SYN.p=SYNP[k]||SYNP.lead;if(SYN.dlyIn&&AC)SYN.dlyIn.gain.value=(SYN.p.dly||0)*SYN.dly;synthUI()}
+function synthCut(){return Math.min(16000,SYN.p.cut*SYN.cut)}
+function synthTone(m,vel=1,hold=false){if(!AC)return;synthBus();const P0=SYN.p,f=440*2**((m-69)/12),t=AC.currentTime;if(hold)release(m,.02);
+  const g=AC.createGain(),pk=P0.vol*(.55+.45*vel);g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(pk,t+P0.a);g.gain.setTargetAtTime(pk*Math.max(.0001,P0.s),t+P0.a,P0.dec*.6+.02);
+  if(!hold)g.gain.setTargetAtTime(.0001,t+P0.a+P0.dec*1.5+.15,P0.r*.4+.02);
+  const lp=AC.createBiquadFilter();lp.type='lowpass';lp.Q.value=P0.res*SYN.res;const base=synthCut();lp.frequency.setValueAtTime(Math.min(16000,base+P0.env*SYN.cut*vel),t);lp.frequency.setTargetAtTime(base,t+.005,P0.dec*.5);
+  lp.connect(g);g.connect(SYN.bus);if(P0.dly&&SYN.dlyIn)g.connect(SYN.dlyIn);
+  const os=[],nv=P0.det?2:1;for(let v=0;v<nv;v++){const o=AC.createOscillator();o.type=P0.wave;o.frequency.value=f;o.detune.value=(v?1:-1)*(P0.det||0);
+    if(P0.vib){const l=AC.createOscillator(),lg=AC.createGain();l.frequency.value=5.2;lg.gain.value=6;l.connect(lg);lg.connect(o.detune);l.start(t+.25);l.stop(t+(hold?12:3));os.push(l)}
+    const og=AC.createGain();og.gain.value=1/nv;o.connect(og);og.connect(lp);o.start(t);o.stop(t+(hold?12:3));os.push(o)}
+  if(P0.sub){const o=AC.createOscillator(),og=AC.createGain();o.type='sine';o.frequency.value=f/2;og.gain.value=.6;o.connect(og);og.connect(g);o.start(t);o.stop(t+(hold?12:3));os.push(o)}
+  const v={g,os,lp,r:P0.r};SYN.act.add(v);setTimeout(()=>SYN.act.delete(v),(hold?12:3)*1000);if(hold)VO[m]=v}
+function synthFilterLive(){const c=synthCut();if(!AC)return;SYN.act.forEach(v=>{try{v.lp.frequency.setTargetAtTime(c,AC.currentTime,.03);v.lp.Q.setTargetAtTime(SYN.p.res*SYN.res,AC.currentTime,.03)}catch(e){}})}
+function synthCC(cc,val){if(!SYN.on)return;if(cc===1||cc===74){SYN.cut=Math.pow(2,(val/127)*5-2.6);const s=$('#synCut');if(s)s.value=val;synthFilterLive()}else if(cc===71){SYN.res=.2+val/127*2;synthFilterLive()}}
+const NOISE=()=>{if(SYN.nb)return SYN.nb;const b=AC.createBuffer(1,AC.sampleRate*.5|0,AC.sampleRate),d=b.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;return SYN.nb=b};
+function drKick(t){const o=AC.createOscillator(),g=AC.createGain();o.frequency.setValueAtTime(150,t);o.frequency.exponentialRampToValueAtTime(42,t+.12);g.gain.setValueAtTime(.95,t);g.gain.exponentialRampToValueAtTime(.001,t+.42);o.connect(g);g.connect(master);o.start(t);o.stop(t+.45);
+  if(SYN.bus){const G=SYN.bus.gain;G.cancelScheduledValues(t);G.setValueAtTime(SYN.pump?.25:.55,t);G.linearRampToValueAtTime(1,t+(SYN.pump?.32:.18))}}
+function drNoise(t,hp,dur,vol,bp){const s=AC.createBufferSource();s.buffer=NOISE();const f=AC.createBiquadFilter();f.type=bp?'bandpass':'highpass';f.frequency.value=hp;if(bp)f.Q.value=1.2;const g=AC.createGain();g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.001,t+dur);s.connect(f);f.connect(g);g.connect(master);s.start(t);s.stop(t+dur+.02)}
+function drumsTick(){if(!SYN.drums||!AC||S.mode==='home'||S.phase==='done')return;const pos=MT.t;if(pos<0){SYN.step=Math.floor(pos*4);return}
+  const la=.1*S.bps,st=Math.floor((pos+la)*4);for(let s=Math.max(SYN.step+1,st-1);s<=st;s++){if(s<0)continue;const when=AC.currentTime+Math.max(0,(s/4-pos)/S.bps),q=s%16;
+    if(q%4===0)drKick(when);if(q%4===2)drNoise(when,7500,.05,.22);if(q%2===1&&SYN.hat16)drNoise(when,9000,.03,.08);if(q===4||q===12)drNoise(when,1400,.16,.45,true)}SYN.step=Math.max(SYN.step,st)}
+function synthUI(){const p=$('#synPanel');if(!p)return;p.hidden=!SYN.on;if(!SYN.on)return;p.querySelectorAll('[data-sp]').forEach(b=>b.classList.toggle('on',b.dataset.sp===SYN.key));$('#synDr').classList.toggle('on',SYN.drums)}
+function synthStart(l){SYN.on=!!l.synth;SYN.drums=!!l.drums;SYN.pump=!!l.pump;SYN.hat16=!!l.hat16;SYN.step=-99;if(SYN.on){ensureAudio();synthBus();SYN.cut=1;SYN.res=1;const s=$('#synCut');if(s)s.value=Math.round((Math.log2(1)+2.6)/5*127);synthSet(l.synth)}synthUI()}
+
 function play(m,vel,dur=.5){ensureAudio();tone(m,vel)}
 function chime(){if(!AC)return;[72,76,79,84].forEach((m,i)=>setTimeout(()=>tone(m,.5),i*90))}
 
@@ -1073,6 +1124,7 @@ const KB=new THREE.Group(),LANES=new THREE.Group();scene.add(KB,LANES);
 const WG=new THREE.BoxGeometry(.94,.6,5.5),BGk=new THREE.BoxGeometry(.56,.5,3.4);
 function disposeGroup(g){for(const o of [...g.children]){g.remove(o);o.traverse(x=>{if(x.geometry&&x.geometry!==WG&&x.geometry!==BGk)x.geometry.dispose();if(x.material){if(x.material.map)x.material.map.dispose();x.material.dispose()}})}}
 let HITL=null,ZH=0;
+const inScale=m=>S.l&&S.l.scale?S.l.scale.includes(((m%12)+12)%12):isBlack(m);
 function buildKeyboard(n){
   n=KBS[n]?+n:25;if(n===KBN)return;KBN=n;[LOW,HIGH]=KBS[n];
   disposeGroup(KB);disposeGroup(LANES);keys={};keyMeshes=[];lanes={};
@@ -1126,10 +1178,10 @@ let pend,mWeight,mTip;
 }
 function tick(acc,when){if(!AC)return;const t=Math.max(AC.currentTime,when||0),o=AC.createOscillator(),g=AC.createGain();o.type='triangle';o.frequency.value=acc?1760:1180;g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(acc?.32:.2,t+.003);g.gain.exponentialRampToValueAtTime(.0001,t+.07);o.connect(g);g.connect(master);o.start(t);o.stop(t+.09)}
 function metroUpdate(dt,T){
-  const on=(S.mode==='song'||S.mode==='impro')&&S.phase!=='done'&&P.set.metro!=='off';let ang;
+  const on=(S.mode==='song'||S.mode==='impro')&&S.phase!=='done'&&(P.set.metro!=='off'||SYN.drums);let ang;
   if(on){
     if(S.rhythm||S.mode==='impro'||S.play<0)MT.t=S.play;else MT.t+=dt*S.bps;
-    const la=.08*S.bps,b=Math.floor(MT.t+la+1e-6);if(b!==MT.last&&b>MT.last){MT.last=b;const wait=Math.max(0,(b-MT.t)/S.bps);tick(((b%4)+4)%4===0,AC?AC.currentTime+wait:0);setTimeout(()=>MT.flash=1,wait*1000)}
+    drumsTick();const la=.08*S.bps,b=Math.floor(MT.t+la+1e-6);if(b!==MT.last&&b>MT.last){MT.last=b;const wait=Math.max(0,(b-MT.t)/S.bps);if(!SYN.drums)tick(((b%4)+4)%4===0,AC?AC.currentTime+wait:0);setTimeout(()=>MT.flash=1,wait*1000)}
     ang=.5*Math.cos(Math.PI*MT.t);pend.rotation.z=ang;
     const bpm=S.bps*60;mWeight.position.y+=((1.1+Math.max(0,Math.min(1,(200-bpm)/160))*1.5)-mWeight.position.y)*Math.min(1,dt*6);
   }else{MT.last=-99;if(S.mode==='home')MT.t+=dt*1.1;ang=S.mode==='home'?.32*Math.cos(Math.PI*MT.t):0;pend.rotation.z+=(ang-pend.rotation.z)*Math.min(1,dt*(S.mode==='home'?20:4))}
@@ -1318,6 +1370,9 @@ $('#sLogDl').hidden=!window.lumiNative;$('#sLogDl').onclick=()=>{const a=documen
 $('#sLogClear').onclick=()=>{LOG=[];logSave();logStat()};
 $('#sLogCheck').onclick=()=>{const pb=auditLessons();pb.forEach(x=>lg('lecon',x));$('#sLogStat').textContent=pb.length?pb.length+' problème(s) trouvé(s) : ajoutés au journal.':'Les '+L.length+' exercices sont complets.'};
 $('#scoreBtn').onclick=()=>{P.set.scoreLive=P.set.scoreLive==='off'?'on':'off';save();$('#scoreBtn').classList.toggle('off',P.set.scoreLive==='off');scoreSetup()};
+$('#synPanel').addEventListener('click',e=>{const b=e.target.closest('[data-sp]');if(b){synthSet(b.dataset.sp);tone(60,.8)}});
+$('#synCut').oninput=e=>{SYN.cut=Math.pow(2,(+e.target.value/127)*5-2.6);synthFilterLive()};$('#synRes').oninput=e=>{SYN.res=.2+(+e.target.value)/127*2;synthFilterLive()};
+$('#synDly').oninput=e=>{SYN.dly=(+e.target.value)/64;if(SYN.dlyIn)SYN.dlyIn.gain.value=(SYN.p.dly||0)*SYN.dly};$('#synDr').onclick=()=>{SYN.drums=!SYN.drums;SYN.step=-99;synthUI()};
 $('#sCal').onclick=calStart;$('#sCalReset').onclick=()=>{P.set.lat=0;save();calStat()};
 $('#calStop').onclick=()=>{if(CAL){calEnd();return}$('#calib').hidden=true;$('#settings').hidden=false;calStat()};
 $('#calDot').onpointerdown=e=>{e.preventDefault();calTap()};
@@ -1362,6 +1417,7 @@ const LMETA={
  boogie:{g:['Une basse boogie qui « marche » à la main gauche.','A walking boogie bass in the left hand.'],w:['L’indépendance de la main gauche et le swing.','Left-hand independence and swing.'],t:['Main gauche régulière comme une horloge ; garde le poignet souple.','Left hand steady as a clock; keep the wrist loose.'],h:'L'},
  impro:{g:['Improviser librement sur les touches noires.','Improvise freely on the black keys.'],w:['Oser jouer tes propres idées : sans fausse note possible.','Daring to play your own ideas: no wrong notes possible.'],t:['Joue des petites phrases, fais des pauses, répète ce qui te plaît.','Play short phrases, leave pauses, repeat what you like.']}};
 LMETA.t5do={g:["S’échauffer avec les 5 doigts.", "Warm up with all 5 fingers."],w:["Des doigts égaux et indépendants : tout devient plus facile après.", "Even, independent fingers: everything gets easier afterwards."],t:["Doigts arrondis, poignet souple. Chaque note aussi forte que la précédente.", "Curved fingers, loose wrist. Each note as loud as the one before."]};LMETA.tlh5={g:["Le même échauffement à la main gauche.", "The same warm-up with the left hand."],w:["Une main gauche aussi agile que la droite.", "A left hand as nimble as the right."],t:["Le petit doigt (5) est sur Do : ne le laisse pas s’aplatir.", "The little finger (5) is on C: don’t let it go flat."],h:"L"};LMETA.t5sol={g:["Placer la main en Sol.", "Place your hand in G position."],w:["Transposer : jouer le même motif ailleurs sur le clavier.", "Transposing: playing the same pattern elsewhere on the keyboard."],t:["Le motif est identique, seule la position change.", "The pattern is identical, only the position changes."]};LMETA.t5re={g:["Les 5 doigts en Ré, avec une touche noire.", "Five fingers in D, with a black key."],w:["Être à l’aise quand une touche noire arrive au milieu.", "Being comfortable when a black key comes up in the middle."],t:["Avance la main vers le fond du clavier pour que le doigt 3 tombe sur Fa♯.", "Move your hand towards the back so finger 3 lands on F♯."]};LMETA.hanon1={g:["Le premier exercice de Hanon.", "Hanon’s first exercise."],w:["La force et la régularité de chaque doigt, surtout 4 et 5.", "Strength and evenness in every finger, especially 4 and 5."],t:["Lève bien chaque doigt et laisse-le tomber. Commence lentement, monte le tempo petit à petit.", "Lift each finger and let it drop. Start slowly, raise the tempo little by little."]};LMETA.hanon2={g:["Hanon n°2 : l’extension de la main.", "Hanon no. 2: stretching the hand."],w:["Écarter la main sans tension.", "Opening the hand without tension."],t:["Le pouce joue léger, le poignet reste bas et souple.", "The thumb plays lightly, the wrist stays low and loose."]};LMETA.gre={g:["La gamme de Ré majeur.", "The D major scale."],w:["Deux touches noires dans une gamme : la base de beaucoup de morceaux.", "Two black keys in a scale: the basis of many pieces."],t:["Même doigté que Do. Avance la main pour Fa♯ et Do♯.", "Same fingering as C. Move your hand forward for F♯ and C♯."]};LMETA.gfa={g:["La gamme de Fa majeur.", "The F major scale."],w:["Comprendre que le doigté s’adapte à la gamme.", "Understanding that fingering adapts to the scale."],t:["Le pouce passe après le doigt 4 sur Si♭ : 1-2-3-4, 1-2-3-4.", "The thumb crosses after finger 4 on B♭: 1-2-3-4, 1-2-3-4."]};LMETA.glam={g:["La gamme de La mineur.", "The A minor scale."],w:["Entendre et jouer le mode mineur, celui des musiques tristes ou mystérieuses.", "Hearing and playing the minor mode, used in sad or mysterious music."],t:["Doigté de Do. Le Sol♯ est la touche noire juste à droite du Sol.", "C fingering. G♯ is the black key just right of G."]};LMETA.inv={g:["Jouer les 3 renversements de l’accord de Do.", "Play the 3 inversions of the C chord."],w:["Enchaîner les accords sans grands sauts, comme les pianistes de variété.", "Linking chords without big jumps, like pop pianists."],t:["Garde les doigts posés et change seulement la note qui bouge.", "Keep your fingers down and change only the note that moves."]};LMETA.arpc={g:["L’arpège de Do sur deux octaves.", "The C arpeggio over two octaves."],w:["Couvrir tout le clavier avec fluidité.", "Covering the whole keyboard smoothly."],t:["Le pouce passe sous le doigt 3. Le coude suit le mouvement, sans à-coup.", "The thumb passes under finger 3. The elbow follows the movement smoothly."]};LMETA.stacc={g:["Différencier notes détachées et notes liées.", "Tell detached and connected notes apart."],w:["Le contrôle du son : c’est ce qui rend ton jeu musical.", "Control of sound: this is what makes your playing musical."],t:["Détaché : petit rebond du poignet. Lié : ne lève un doigt que quand le suivant appuie.", "Staccato: small wrist bounce. Legato: lift a finger only when the next one presses."]};CHG.push(['Échauffements et exercices des pianistes (Hanon, gammes, arpèges) pour des doigts agiles.','Pianists’ warm-ups and exercises (Hanon, scales, arpeggios) for nimble fingers.']);
+LMETA.syn1={g:["Découvrir comment un synthé fabrique le son.", "Discover how a synth makes sound."],w:["Comprendre oscillateur, filtre et enveloppe : les 3 briques de tous les sons électro.", "Understanding oscillator, filter and envelope: the 3 building blocks of every electronic sound."],t:["Joue une note et tiens-la, puis tourne la molette de modulation : le son s’ouvre (filtre ouvert) ou s’assombrit (filtre fermé).", "Hold a note, then turn the mod wheel: the sound opens up (filter open) or darkens (filter closed)."]};LMETA.syn2={g:["Jouer une basse en rythme avec la grosse caisse.", "Play a bass line in time with the kick drum."],w:["Le groove : en électro, la basse et la grosse caisse avancent ensemble.", "Groove: in electronic music, bass and kick drum move together."],t:["Main gauche détendue, joue court et pile avec le « boum ». Écoute la batterie plus que l’écran.", "Relaxed left hand, play short and right on the “boom”. Listen to the drums more than the screen."],h:"L"};LMETA.syn3={g:["Tenir des accords de nappe sur 4 temps.", "Hold pad chords for 4 beats."],w:["La base harmonique d’un morceau électro et l’effet de pompage.", "The harmonic bed of an electronic track and the pumping effect."],t:["Garde les doigts enfoncés jusqu’au changement d’accord ; change d’accord en bougeant le moins de doigts possible.", "Keep your fingers down until the chord changes; move as few fingers as possible between chords."]};LMETA.syn4={g:["Jouer un arpège en boucle.", "Play a looping arpeggio."],w:["La régularité des doigts et le son typique de la trance.", "Even fingers and the typical trance sound."],t:["La main reste posée sur l’accord, le poignet fait une petite vague. Pense « boucle ».", "The hand rests on the chord, the wrist makes a small wave. Think “loop”."]};LMETA.syn5={g:["Jouer un riff acid répétitif.", "Play a repetitive acid riff."],w:["Mémoriser un motif et le jouer en boucle tout en jouant avec le son.", "Memorising a pattern and looping it while shaping the sound."],t:["Joue léger et régulier. Quand le riff est en place, ajoute la molette pour faire évoluer le son.", "Play light and even. Once the riff is solid, add the mod wheel to make the sound evolve."]};LMETA.syn6={g:["Jouer une mélodie lead synthwave.", "Play a synthwave lead melody."],w:["Phraser une mélodie avec un son de synthé expressif.", "Shaping a melody with an expressive synth sound."],t:["Joue lié : ne lâche une note que quand la suivante est enfoncée.", "Play legato: only release a note when the next one is pressed."]};LMETA.syn7={g:["Réussir un build-up de plus en plus rapide.", "Nail a build-up that gets faster and faster."],w:["Tenir le tempo quand les notes accélèrent : un classique des DJ et producteurs.", "Keeping the tempo as the notes speed up: a DJ and producer classic."],t:["Compte « 1-2-3-4 » ; les notes se divisent par 2 à chaque palier, le tempo, lui, ne bouge pas.", "Count “1-2-3-4”; notes halve at each stage, but the tempo stays the same."]};LMETA.syn8={g:["Jouer basse et accords aux deux mains.", "Play bass and chords with both hands."],w:["Ton premier vrai morceau électro complet.", "Your first complete electronic piece."],t:["Basse sur le 1 (main gauche), accord juste après (main droite) : les mains ne jouent jamais ensemble.", "Bass on 1 (left hand), chord right after (right hand): the hands never play together."],h:57};LMETA.synjam={g:["Improviser sur une boîte à rythmes.", "Improvise over a drum machine."],w:["Créer tes propres mélodies électro, sans fausse note possible.", "Creating your own electronic melodies, with no wrong notes possible."],t:["Joue des phrases courtes, répète-les, change de son dans le panneau Synthé.", "Play short phrases, repeat them, change sounds in the Synth panel."]};CHG.push(['Les sons et rythmes de la musique électro : basse, nappes, arpèges, filtres et boîte à rythmes.','The sounds and rhythms of electronic music: bass, pads, arpeggios, filters and drum machine.']);
 const G2=a=>a?L2(a[0],a[1]):'';
 function lmeta(l){if(!l)return{};const m=LMETA[l.id];if(m)return m;
   if(l.id.startsWith('tab:')||l.id.startsWith('lib:')){const tag=l.tag||(/^Phrase/.test(l.t)?'learn':null);return{
@@ -1480,6 +1536,7 @@ function showBrief(i,rhythm){const l=L[i];if(!l)return;ensureAudio();const m=lme
     <div><h4>🖐 ${L2('La technique','Technique')}</h4><p>${G2(m.t)||esc(l.intro||'')}</p></div>
    </div>
    ${plan.R||plan.L?`<h4 class="bh">${L2('Place tes mains','Place your hands')}</h4><div class="bhand">${handSVG(plan)}</div><p class="bcap">${handCaption(plan)}</p><p class="bplace" id="bPlace">💡 ${L2('Les touches où poser tes doigts sont allumées sur ton clavier (le pouce clignote doucement). Pour vérifier ta position, appuie tes 5 doigts ensemble.','The keys for your fingers are lit on your keyboard (the thumb gently pulses). To check your position, press all 5 fingers together.')}</p>`:''}
+   ${l.synth?`<p class="bplace">🎛 ${L2('Leçon de synthé : le son vient du synthé de Lumi'+(l.drums?' avec une boîte à rythmes':'')+'. La molette de modulation de ton clavier contrôle le filtre. Si ton piano VST sonne en même temps, coupe-le pendant cette leçon.','Synth lesson: the sound comes from Lumi’s synth'+(l.drums?' with a drum machine':'')+'. Your keyboard’s mod wheel controls the filter. If your piano VST plays at the same time, mute it during this lesson.')}</p>`:''}
    ${att.length?`<h4 class="bh">👀 ${L2('Points d’attention','Watch out for')}</h4><ul class="batt">${att.map(x=>`<li>${x}</li>`).join('')}</ul>`:''}
    ${sc?`<h4 class="bh">🎼 ${L2('Le morceau','The piece')} <small>${P.set.score==='staff'?L2('portée (solfège)','staff notation'):L2('notes en couleurs','colour notes')}</small></h4><div class="bscore" id="bScore">${sc.svg}</div>`:''}
    <div class="acts">${sc?`<button class="ghost" id="bListen">▶ ${L2('Écouter le morceau','Listen to the piece')}</button>`:''}<button class="ghost" id="bBack">${L2('Retour','Back')}</button><button class="go" id="bGo"><b>${L2('C’est parti !','Let’s go!')}</b></button></div>`;
@@ -1522,6 +1579,7 @@ const HARD=[
  {k:'thumb',i:'👍',n:['Passer le pouce, les gammes','Thumb crossing, scales'],kw:/pouce|gamme|thumb|scale/i,ids:['pouce','gdo','gre'],tip:['Le pouce glisse sous la main, le poignet reste plat : fais-le d’abord très lentement.','The thumb slides under the hand, the wrist stays flat: do it very slowly first.']},
  {k:'memory',i:'🧠',n:['Retenir une mélodie','Remembering a melody'],kw:/retenir|mémoir|memoir|souvenir|oubli|remember|memor/i,ids:['echo1','echo2','echo3'],tip:['Chante la mélodie dans ta tête avant de la jouer.','Sing the melody in your head before playing it.']},
  {k:'read',i:'🎼',n:['Lire la partition','Reading the score'],kw:/partition|solfège|solfege|lire|portée|portee|read|score|sheet/i,ids:['lune','ode','t5do'],staff:true,tip:['J’active la portée : regarde-la pendant que tu joues des morceaux faciles, les couleurs t’aident à faire le lien.','I’ll switch on the staff: watch it while you play easy pieces, the colours help you make the link.']},
+ {k:'electro',i:'🎛',n:['Le rythme en musique électro','Rhythm in electronic music'],kw:/électro|electro|synth|basse|dj|beat/i,ids:['syn2','syn5','syn7'],tip:['Écoute la grosse caisse : chaque « boum » est un temps. Joue avec elle.','Listen to the kick drum: each “boom” is a beat. Play along with it.']},
  {k:'stress',i:'😰',n:['Ça va trop vite, je stresse','It’s too fast, I get stressed'],kw:/stress|panique|trop vite|perdu|lost|nervous|panic/i,ids:['lune','t5do','ode'],slow:true,tip:['Je baisse le tempo de départ : en mode normal, la musique t’attend toujours.','I’ll lower the starting tempo: in normal mode, the music always waits for you.']}];
 function hardIdx(id){if(id.startsWith('lib:')){const st=pieceSteps(id);if(!st.length)return -1;const nd=st.find(([l])=>!mastered(l.id));return(nd||st[0])[1]}return L.findIndex(l=>l.id===id)}
 function openHard(){$('#hardList').innerHTML=HARD.map(x=>`<button class="hopt" data-k="${x.k}"><span>${x.i}</span>${G2(x.n)}</button>`).join('');$('#hardRes').innerHTML='';$('#hardTxt').value='';$('#hard').hidden=false}
@@ -1546,7 +1604,7 @@ function startLesson(i,rhythm=false,o){
   S={mode:l.type==='echo'?'echo':l.type==='impro'?'impro':'song',li:i,l,rhythm,hits:0,errors:0,combo:0,best:0,xp:0,intro:l.intro,end:0,tf,t0:performance.now(),errRun:0,onbeat:0,play:0,bps:(l.bpm||80)*tf/60};
   P.tries[l.id]=(P.tries[l.id]||0)+1;
   if(l.type==='echo'){buildKeyboard(kbAuto());S.round=0;S.inp=0;S.phase='wait';S.guide=true;S.timer=2.6;clearNotes();echoBubble(L2('Prépare-toi à écouter…','Get ready to listen…'));setTimeout(()=>say(L2('C’est un jeu de mémoire : j’en joue quelques notes, puis tu les rejoues dans le même ordre.','It’s a memory game: I play a few notes, then you play them back in the same order.'),{anim:'wave',ms:4500,v:'echo_how'}),300)}
-  else if(l.type==='impro'){buildKeyboard(kbAuto());clearNotes();S.play=-2.4*S.bps;S.total=l.beats;bubble.innerHTML=`<p>${l.intro}</p><div class="hint"><i style="background:#c06bff;color:#c06bff"></i>Touches noires seulement</div>`}
+  else if(l.type==='impro'){buildKeyboard(kbAuto());clearNotes();S.play=-2.4*S.bps;S.total=l.beats;bubble.innerHTML=`<p>${l.intro}</p><div class="hint"><i style="background:#c06bff;color:#c06bff"></i>${l.scale?L2('Touches allumées seulement','Lit keys only'):'Touches noires seulement'}</div>`}
   else{
     S.evs=l.evs?l.evs.map(e=>({t:e.t,dur:e.dur,notes:e.notes.slice(),fingers:(e.fingers||[]).slice()})):parse(l.seq);if(l.bass)addBass(S.evs,l.bass);
     buildKeyboard(kbFor(S.evs.flatMap(e=>e.notes)));fitEvs(S.evs);
@@ -1554,7 +1612,7 @@ function startLesson(i,rhythm=false,o){
     S.idx=0;S.vlo=0;S.play=-2.4*S.bps;S.total=S.evs.length;buildNotes(S.evs);setHint();{const pb=auditEvs(S.evs,l.id);pb.forEach(x=>lg('lecon',x,{lecon:l.id}))}
   }
   MT.last=-99;MT.t=S.play;$('#pedBtn').hidden=P.set.pedal==='off';$('#tempoBox').hidden=S.mode==='echo';$('#metBtn').hidden=S.mode==='echo';$('#metBtn').classList.toggle('off',P.set.metro==='off');$('#scoreBtn').hidden=S.mode!=='song';$('#tmwrap').hidden=!S.rhythm||S.mode!=='song';$('#tmeter').innerHTML='';$('#scoreBtn').classList.toggle('off',P.set.scoreLive==='off');updTempo();
-  updHud();fitPlay();setAnim('idle');scoreSetup();
+  updHud();fitPlay();setAnim('idle');scoreSetup();synthStart(l);
   {const k=TIP_CH[l.ch]?'tc'+l.ch:TIP_TYPE[l.type]?'tt_'+l.type:'tip'+(CO.tip%TIPS.length);say(TIP_CH[l.ch]||TIP_TYPE[l.type]||TIPS[CO.tip++%TIPS.length],{ms:3500,v:k})}
 }
 function updTempo(){if(!S.l)return;$('#tVal').textContent=Math.round(S.bps*60);$('#tPct').textContent=Math.round(S.tf*100)+' %'}
@@ -1631,11 +1689,11 @@ function noteOn(m,src='touch',vel=.9){if(BRF&&BRF.pos)setTimeout(briefPlaceCheck
   if(src!=='touch'&&src!=='kbd'){const t=performance.now(),r=NLAST[m];if(r&&!r.off&&t-r.t<300)return;NLAST[m]={t,off:false}}else delete NLAST[m];
   const k=keys[m];if(!k)return;
   held[m]=(held[m]||0)+1;k.userData.held++;k.userData.glow=1;
-  if(src!=='mic'){if(OUT){if(src!=='midi')vOn(m,vel)}else tone(m,vel,true)}
+  if(src!=='mic'){if(OUT&&!(SYN.on&&S.mode!=='home')){if(src!=='midi')vOn(m,vel)}else tone(m,vel,true)}
   if(S.mode==='home'||S.mode==='free'){burst(k.userData.x,.8,-.1,k.userData.col,S.mode==='free'?30:16);ring(k.userData.x,k.userData.col);if(S.mode==='free')launch(m)}
   else if(S.mode==='song'&&S.phase!=='done')songNote(m,src);
   else if(S.mode==='echo')echoNote(m);
-  else if(S.mode==='impro'&&S.phase!=='done'&&S.play>=0){if(isBlack(m)){good(m,true);if(Math.abs(S.play-Math.round(S.play))<.2){S.onbeat++;if(S.onbeat%8===0)pop('Pile sur le temps !',m,'#c06bff')}}else bad(m,null)}
+  else if(S.mode==='impro'&&S.phase!=='done'&&S.play>=0){if(inScale(m)){good(m,true);if(Math.abs(S.play-Math.round(S.play))<.2){S.onbeat++;if(S.onbeat%8===0)pop('Pile sur le temps !',m,'#c06bff')}}else bad(m,null)}
 }
 function chordRelease(m){if(S.mode!=='song'||!S.evs||S.phase==='done')return;for(let j=S.idx;j<S.evs.length&&j<S.idx+4;j++){const e=S.evs[j];if(!e.done&&e.notes.length>1&&e.got&&e.got.has(m)&&!e.micAll)e.got.delete(m)}}
 function noteOff(m){while(m<LOW)m+=12;while(m>HIGH)m-=12;chordRelease(m);if(BRF&&BRF.pos)setTimeout(briefPlaceCheck);if(NLAST[m]){if(NLAST[m].off)return;NLAST[m].off=true}if(OUT&&outHeld.has(m))vOff(m);const k=keys[m];if(k)k.userData.held=Math.max(0,k.userData.held-1);if(!k||k.userData.held===0){if(PEDAL)SUS.add(m);else release(m)}}
@@ -1694,12 +1752,14 @@ function showResult(st,acc,first,up){
   setTimeout(()=>say(st===3?L2(`Parfait ! ${S.tmsg?'J’ai monté le tempo : tu es prêt pour plus vite.':'Rien à redire.'}`,`Perfect! ${S.tmsg?'I’ve raised the tempo: you’re ready to go faster.':'Nothing to add.'}`):st===2?'Très bien ! Une étoile de plus et c’est parfait.':L2(`C’est en forgeant qu’on devient forgeron. ${S.tmsg?'J’ai baissé le tempo pour toi.':'Rejoue-la tranquillement.'}`,`Practice makes perfect. ${S.tmsg?'I’ve lowered the tempo for you.':'Replay it calmly.'}`),{anim:st===3?'cheer':'talk',ms:4000,v:st===3?(S.tmsg?'r3up':'r3'):st===2?'r2':(S.tmsg?'r1down':'r1')}),1400);
 }
 function hideAll(){['#result','#settings','#atelier','#stats','#manual','#players'].forEach(s=>$(s).hidden=true)}
-function goHome(){hideAll();$('#tmwrap').hidden=true;$('#scorePanel').hidden=true;SCP=null;scoreLayout();clearNotes();flyers.length=0;S={mode:'home'};buildKeyboard(25);if(Math.random()<.5){const t=coachInsight();if(t)setTimeout(()=>say(t.t,{v:t.k}),600)}$('#play').hidden=true;$('#home').hidden=false;$('#tryme').hidden=false;renderHome()}
+function goHome(){hideAll();SYN.on=false;SYN.drums=false;synthUI();$('#tmwrap').hidden=true;$('#scorePanel').hidden=true;SCP=null;scoreLayout();clearNotes();flyers.length=0;S={mode:'home'};buildKeyboard(25);if(Math.random()<.5){const t=coachInsight();if(t)setTimeout(()=>say(t.t,{v:t.k}),600)}$('#play').hidden=true;$('#home').hidden=false;$('#tryme').hidden=false;renderHome()}
 
 /* ================= MÉTHODES & PARCOURS GUIDÉ ================= */
-const LVMAP={t5do:1,tlh5:2,t5sol:2,t5re:2,hanon1:3,hanon2:3,stacc:2,gre:3,gfa:4,glam:3,inv:4,arpc:4,do:1,dremi:1,echo1:1,lune:1,fasol:1,echo2:1,pulse:1,ode:2,jacques:2,etoile:2,pouce:2,echo3:2,acdo:2,croches:2,impro:2,jingle:3,anniv:3,gauche:3,lune2:3,gdo:3,gsol:3,acfs:3,minmaj:3,valse:3,elise:4,ode2:4,speed:4,arpege:4,pop4:4,boogie:4};
+const LVMAP={syn1:1,syn2:2,syn3:3,syn4:3,syn5:3,syn6:3,syn7:4,syn8:4,synjam:2,t5do:1,tlh5:2,t5sol:2,t5re:2,hanon1:3,hanon2:3,stacc:2,gre:3,gfa:4,glam:3,inv:4,arpc:4,do:1,dremi:1,echo1:1,lune:1,fasol:1,echo2:1,pulse:1,ode:2,jacques:2,etoile:2,pouce:2,echo3:2,acdo:2,croches:2,impro:2,jingle:3,anniv:3,gauche:3,lune2:3,gdo:3,gsol:3,acfs:3,minmaj:3,valse:3,elise:4,ode2:4,speed:4,arpege:4,pop4:4,boogie:4};
 BASE.forEach(l=>l.lv=LVMAP[l.id]||2);
 const METHODS=[
+{id:'electro',n:'Synthé & électro',ins:'Inspirée de la façon dont les producteurs apprennent : boucles, sons et rythmes d’abord',d:'Basses, nappes, arpèges et improvisation sur une boîte à rythmes, avec juste ce qu’il faut de piano pour progresser.',
+ lv:[['do','dremi','syn1','fasol','t5do','synjam'],['syn2','pulse','ode','tlh5','syn6'],['croches','syn4','gauche','acdo','syn3'],['syn5','inv','acfs','pop4','syn7'],['syn8','lune2','arpege','minmaj','glam','boogie','hanon1','impro']]},
 {id:'vite',n:'Jouer vite des morceaux',ins:'Inspirée de l’apprentissage par le répertoire : on joue d’abord, on comprend ensuite',d:'Un minimum de théorie et beaucoup de morceaux connus, du plus simple au plus riche. Idéal si tu veux te faire plaisir tout de suite.',
  lv:[['do','dremi','lib:hotcross','lib:mary','lune'],['fasol','lib:lightly','ode','lib:london','lib:row','lib:oldmac'],['lib:yankee','lib:saints','jingle','lib:alouette','lib:ode-full','lib:wewish','gauche'],['lune2','lib:auld','lib:tannen','lib:deck','anniv','lib:largo','lib:printemps','lib:ode-2m'],['acdo','pop4','lib:silent','lib:joy','lib:matin','lib:brahms','lib:saints-2m','lib:montagne','lib:nachtmusik','elise','lib:greensleeves','lib:menuet','lib:tell','lib:turque','lib:prelude','lib:silent-2m','lib:canon','lib:elise-a']]},
 {id:'pas',n:'Pas à pas (théorie)',ins:'Inspirée des méthodes progressives en « position de Do » (Faber, Alfred…)',d:'Une notion à la fois, dans l’ordre : les 5 doigts, les mélodies, puis gammes, accords et deux mains.',
@@ -1713,17 +1773,18 @@ const METHODS=[
 const PRINC=['Leçons de 1 à 2 minutes','2 étoiles pour avancer (sinon on retravaille plus lentement)','Tempo qui monte quand tu réussis','Révisions espacées à J+1, J+3, J+7, J+14','Exercices variés pour mieux retenir'];
 const QS=[
  {k:'exp',q:'Tu as déjà joué du piano ?',o:[['jamais','Jamais'],['peu','Quelques notes'],['deja','Oui, un peu']]},
- {k:'goal',q:'Qu’est-ce qui te motive le plus ?',o:[['songs','Jouer vite des chansons connues'],['understand','Comprendre comment ça marche'],['ear','Jouer à l’oreille'],['groove','Improviser, avoir du groove']]},
+ {k:'goal',q:'Qu’est-ce qui te motive le plus ?',o:[['songs','Jouer vite des chansons connues'],['understand','Comprendre comment ça marche'],['ear','Jouer à l’oreille'],['groove','Improviser, avoir du groove'],['electro','Faire de la musique électro au synthé']]},
  {k:'style',q:'Tu apprends le mieux…',o:[['see','En regardant'],['hear','En écoutant'],['move','En bougeant, en rythme']]},
  {k:'time',q:'Combien de temps par jour ?',o:[['5','5 minutes'],['10','10 minutes'],['20','20 minutes ou plus']]}];
 function avgStars(f){const ls=BASE.filter(f).map(l=>P.stars[l.id]).filter(Boolean);return ls.length>=2?ls.reduce((a,b)=>a+b,0)/ls.length:null}
 function scoreMethods(a){
-  const s={vite:0,pas:1,oreille:0,accords:0,groove:0},why={vite:[],pas:[],oreille:[],accords:[],groove:[]};
+  const s={electro:0,vite:0,pas:1,oreille:0,accords:0,groove:0},why={electro:[],vite:[],pas:[],oreille:[],accords:[],groove:[]};
   const add=(k,n,w)=>{s[k]+=n;if(w)why[k].push(w)};
   if(a.goal==='songs'){add('vite',3,'tu veux jouer vite des morceaux');add('accords',2)}
   if(a.goal==='understand')add('pas',3,'tu veux comprendre ce que tu joues');
   if(a.goal==='ear')add('oreille',3,'tu veux jouer à l’oreille');
-  if(a.goal==='groove')add('groove',3,'tu veux improviser et groover');
+  if(a.goal==='groove'){add('groove',3,'tu veux improviser et groover');add('electro',2)}
+  if(a.goal==='electro')add('electro',4,'tu veux faire de la musique électro');
   if(a.style==='see'){add('pas',1,'tu apprends en regardant');add('accords',1)}
   if(a.style==='hear')add('oreille',2,'tu apprends en écoutant');
   if(a.style==='move')add('groove',2,'tu apprends en rythme');
@@ -1867,8 +1928,8 @@ $('#tvGrid').onclick=e=>{
 $('#pNodes').onclick=e=>{const b=e.target.closest('[data-i]');if(b&&!b.disabled){LAUNCH='path';startLesson(+b.dataset.i)}};
 $('#goBtn').onclick=()=>{LAUNCH='path';startLesson(+$('#goBtn').dataset.i||0)};
 $('#revCard').onclick=()=>{LAUNCH='path';startLesson(+$('#revCard').dataset.i)};
-const MICON={vite:'🎵',pas:'📘',oreille:'👂',accords:'🎸',groove:'🥁'};
-const MEN={vite:['Play pieces quickly','Minimal theory and lots of well-known pieces, from simplest to richest. Ideal if you want to enjoy yourself right away.'],pas:['Step by step (theory)','One idea at a time, in order: five fingers, melodies, then scales, chords and both hands.'],oreille:['By ear','Lots of listening and imitation games, then longer and longer pieces.'],accords:['Chords & songs','Well-known songs very quickly, then chords as soon as the basics are in place.'],groove:['Rhythm & groove','Metronome, rhythms, boogie and improvisation guide the whole path.']};
+const MICON={electro:'🎛',vite:'🎵',pas:'📘',oreille:'👂',accords:'🎸',groove:'🥁'};
+const MEN={electro:['Synth & electronic','Basses, pads, arpeggios and improvisation over a drum machine, with just enough piano to keep progressing.'],vite:['Play pieces quickly','Minimal theory and lots of well-known pieces, from simplest to richest. Ideal if you want to enjoy yourself right away.'],pas:['Step by step (theory)','One idea at a time, in order: five fingers, melodies, then scales, chords and both hands.'],oreille:['By ear','Lots of listening and imitation games, then longer and longer pieces.'],accords:['Chords & songs','Well-known songs very quickly, then chords as soon as the basics are in place.'],groove:['Rhythm & groove','Metronome, rhythms, boogie and improvisation guide the whole path.']};
 function openModes(){const done=id=>{if(id.startsWith('lib:')){const st=pieceSteps(id);return st.length&&mastered(st[st.length-1][0].id)}return mastered(id)};
   $('#modeList').innerHTML=METHODS.map(m=>{const all=m.lv.flat(),d=all.filter(done).length,cur=m.id===P.method;
     return `<button class="mopt${cur?' cur':''}" data-m="${m.id}"><span class="mi">${MICON[m.id]||'🎹'}</span><span class="mt"><b>${L2(m.n,(MEN[m.id]||[m.n])[0])}${cur?` <em>${L2('actuel','current')}</em>`:''}</b><small>${L2(m.d,(MEN[m.id]||[0,m.d])[1])}</small><i class="mb"><i style="width:${Math.round(100*d/all.length)}%"></i></i><small class="mp">${d}/${all.length} ${L2('étapes déjà réussies dans ce parcours','steps already passed on this path')}</small></span></button>`}).join('');
@@ -2009,7 +2070,7 @@ function midiToEvs(r){
 
 $('#sMidi').onclick=async()=>{
   if(!navigator.requestMIDIAccess)return stat('MIDI indisponible ici : utilise Chrome ou Edge sur Mac.');
-  try{const acc=await navigator.requestMIDIAccess();const bind=()=>{let n=0;acc.inputs.forEach(inp=>{n++;inp.onmidimessage=ev=>{const[s,d,v]=ev.data,c=s&240;if(midiDup(c,d,v,inp))return;ensureAudio();if(c===144&&v>0)noteOn(d,'midi',.4+v/200);else if(c===128||(c===144&&v===0))noteOff(d);else if(c===176&&d===64)setPedal(v>=64,'midi')}});stat(n?n+' clavier'+(n>1?'s':'')+' MIDI connecté'+(n>1?'s':'')+' !':'Aucun clavier MIDI détecté : branche-le en USB.')};bind();acc.onstatechange=bind}
+  try{const acc=await navigator.requestMIDIAccess();const bind=()=>{let n=0;acc.inputs.forEach(inp=>{n++;inp.onmidimessage=ev=>{const[s,d,v]=ev.data,c=s&240;if(midiDup(c,d,v,inp))return;ensureAudio();if(c===144&&v>0)noteOn(d,'midi',.4+v/200);else if(c===128||(c===144&&v===0))noteOff(d);else if(c===176&&d===64)setPedal(v>=64,'midi');else if(c===176)synthCC(d,v)}});stat(n?n+' clavier'+(n>1?'s':'')+' MIDI connecté'+(n>1?'s':'')+' !':'Aucun clavier MIDI détecté : branche-le en USB.')};bind();acc.onstatechange=bind}
   catch(e){stat('MIDI refusé dans cet aperçu. Il fonctionnera dans l’app installée sur Mac.')}};
 let mic=null;
 $('#sMic').onclick=async()=>{
@@ -2042,7 +2103,7 @@ function kontrol(){
 let KN=null;
 function kSend(lit,T){if(T-kT<.033)return;lit=lit.map(([n,b])=>[n,b>=3?2:b]);const s=JSON.stringify(lit);if(s===kLast)return;
   if(KN){kLast=s;kT=T;KN(lit)}else if(KWS&&KWS.readyState===1){kLast=s;kT=T;KWS.send('{"t":"lights","keys":'+s+'}')}}
-async function midiAuto(){try{const acc=await navigator.requestMIDIAccess();const bind=()=>{const names=[];acc.inputs.forEach(inp=>{names.push(inp.name);inp.onmidimessage=ev=>{const[s,d,v]=ev.data,c=s&240;if(midiDup(c,d,v,inp))return;if(c===144&&v>0){ensureAudio();noteOn(d,'midi',.4+v/200)}else if(c===128||(c===144&&v===0))noteOff(d);else if(c===176&&d===64)setPedal(v>=64,'midi')}});stat(names.length?'Notes reçues de : '+names.join(', '):'Aucun clavier MIDI détecté : branche-le en USB.')};bind();acc.onstatechange=bind}catch(e){stat('MIDI indisponible.')}}
+async function midiAuto(){try{const acc=await navigator.requestMIDIAccess();const bind=()=>{const names=[];acc.inputs.forEach(inp=>{names.push(inp.name);inp.onmidimessage=ev=>{const[s,d,v]=ev.data,c=s&240;if(midiDup(c,d,v,inp))return;if(c===144&&v>0){ensureAudio();noteOn(d,'midi',.4+v/200)}else if(c===128||(c===144&&v===0))noteOff(d);else if(c===176&&d===64)setPedal(v>=64,'midi');else if(c===176)synthCC(d,v)}});stat(names.length?'Notes reçues de : '+names.join(', '):'Aucun clavier MIDI détecté : branche-le en USB.')};bind();acc.onstatechange=bind}catch(e){stat('MIDI indisponible.')}}
 if(window.lumiNative){
   document.body.classList.add('mac');{const d=document.createElement('div');d.id='drag';document.body.append(d)}
   KN=k=>window.lumiNative.lights(k);
@@ -2087,7 +2148,7 @@ function update(dt,T){
 
   // cibles
   const targets=new Set();
-  if(S.mode==='impro'&&S.phase!=='done'){S.play+=dt*S.bps;for(let m=LOW;m<=HIGH;m++)if(isBlack(m))targets.add(m);$('#pBar').style.width=Math.max(0,Math.min(100,100*S.play/S.l.beats))+'%';countdown();if(S.play>=S.l.beats)finish()}
+  if(S.mode==='impro'&&S.phase!=='done'){S.play+=dt*S.bps;for(let m=LOW;m<=HIGH;m++)if(inScale(m))targets.add(m);$('#pBar').style.width=Math.max(0,Math.min(100,100*S.play/S.l.beats))+'%';countdown();if(S.play>=S.l.beats)finish()}
   if(S.mode==='song'&&S.phase!=='done'){
     if(!S.rhythm){const e=S.evs[S.idx];
       if(e){const step=dt*S.bps;S.play=Math.min(S.play+step,e.t);if(S.play>e.t-1.5)e.notes.forEach(n=>{if(!e.got.has(n))targets.add(n)})}
@@ -2139,7 +2200,7 @@ function update(dt,T){
     else if(S.mode==='song'&&S.phase!=='done'){const e=S.evs[S.idx];
       if(e){const near=S.play>e.t-1.5,ph=(T/1.2)%1,lv=P.set.kBlink==='off'?3:ph<.5?3:ph<.62?1:ph<.86?0:1;e.notes.forEach(n=>{if(!e.got.has(n))add(n,near?lv:0)});
         if(P.set.kNext!=='off')for(let j=S.idx+1;j<S.evs.length&&j<=S.idx+2;j++){const nx=S.evs[j];if(nx.t-S.play>(S.rhythm?2:8))break;nx.notes.forEach(n=>add(n,0))}}}
-    else{for(const k of keyMeshes){const u=k.userData;if(u.glow>.25)add(u.m,u.glow>.6?3:1)}if(S.mode==='impro')for(let m=LOW;m<=HIGH;m++)if(isBlack(m))add(m,1)}
+    else{for(const k of keyMeshes){const u=k.userData;if(u.glow>.25)add(u.m,u.glow>.6?3:1)}if(S.mode==='impro')for(let m=LOW;m<=HIGH;m++)if(inScale(m))add(m,(S.l.scale&&((m%12)+12)%12===S.l.scale[0])?3:1)}
     kSend(lit,T)}
   micTick();metroUpdate(dt,T);if(RIM)RIM.material.color.set(PEDAL?'#ffd23f':'#e9e4ff');
 }
