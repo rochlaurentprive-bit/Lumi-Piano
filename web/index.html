@@ -191,7 +191,7 @@ button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
 .b3{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}.b3>div{padding:12px 14px;border-radius:16px;background:rgba(255,255,255,.06);border:1px solid var(--line)}.b3 h4{margin:0 0 6px;font-size:14px}.b3 p{margin:0;font-size:14px;line-height:1.45}
 @media (max-width:700px){.b3{grid-template-columns:1fr}}
 .bh{margin:16px 0 6px;font-size:15px}.bh small{font-weight:400;color:var(--mut);margin-left:6px}.bhand{border-radius:16px;background:rgba(255,255,255,.04);padding:8px}.hsvg{width:100%;height:auto;display:block}
-.bcap{font-size:14px;margin:8px 2px 0;line-height:1.5}.batt{margin:0;padding-left:20px;font-size:14px;line-height:1.5}.batt li{margin:3px 0}
+.bcap{font-size:14px;margin:8px 2px 0;line-height:1.5}.bplace{font-size:14px;margin:8px 0 0;padding:10px 12px;border-radius:12px;background:rgba(255,210,63,.08);border:1px solid rgba(255,210,63,.3)}.bplace.ok{background:rgba(61,220,132,.12);border-color:#3ddc84}.batt{margin:0;padding-left:20px;font-size:14px;line-height:1.5}.batt li{margin:3px 0}
 .bscore{overflow-x:auto;border-radius:14px;background:rgba(14,10,40,.6);border:1px solid var(--line);padding:6px 0;scroll-behavior:smooth}
 .bcard .acts{display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap;margin-top:16px}
 .tgain{margin-top:8px;font-size:14px;color:#d8ffe8}.unlock small{display:block;font-size:13px;opacity:.85;margin-top:3px}
@@ -1449,7 +1449,8 @@ function scoreSVG(l,ev,o={}){const staff=P.set.score==='staff',pxb=o.pxb||46,pad
 // ----- briefing avant l'exercice -----
 let BRF=null;
 function showBrief(i,rhythm){const l=L[i];if(!l)return;ensureAudio();const m=lmeta(l),ev=lessonEvs(l),plan=ev.length?handPlan(l,ev):{},att=attention(l,ev,plan);
-  const ch=CH[l.ch]||{},cg=CHG[l.ch];BRF={i,rhythm,ev,l,timers:[]};
+  const ch=CH[l.ch]||{},cg=CHG[l.ch];BRF={i,rhythm,ev,l,timers:[],ok:{},pos:null};
+  {const pos={};['R','L'].forEach(hh=>{if(plan[hh])pos[hh]=[1,2,3,4,5].map(f=>plan[hh].pos[f])});if(pos.R||pos.L){BRF.pos=pos;if(S.mode==='home'){const all=ev.flatMap(e=>e.notes).concat(...Object.values(pos));buildKeyboard(kbFor(all))}}}
   const sc=l.type==='song'||l.type==='find'?scoreSVG(l,ev,{pxb:40}):null,dur=ev.length&&l.type!=='echo'?Math.round(Math.max(...ev.map(e=>e.t+e.dur))/((l.bpm||80)*(P.tempo[l.id]||+P.set.speed||1)/60)):0;
   $('#brief .bcard').innerHTML=`
    <div class="bhead"><span class="bch" style="--c:${ch.c||'#ffd23f'}">${esc(ch.n||'')}</span><h2>${esc(l.t)}</h2><p class="bsub">${esc(l.s||'')}${dur?' · ~'+dur+' s':''}</p></div>
@@ -1459,14 +1460,18 @@ function showBrief(i,rhythm){const l=L[i];if(!l)return;ensureAudio();const m=lme
     <div><h4>💪 ${L2('Ce que ça t’apporte','What you’ll gain')}</h4><p>${G2(m.w)}</p></div>
     <div><h4>🖐 ${L2('La technique','Technique')}</h4><p>${G2(m.t)||esc(l.intro||'')}</p></div>
    </div>
-   ${plan.R||plan.L?`<h4 class="bh">${L2('Place tes mains','Place your hands')}</h4><div class="bhand">${handSVG(plan)}</div><p class="bcap">${handCaption(plan)}</p>`:''}
+   ${plan.R||plan.L?`<h4 class="bh">${L2('Place tes mains','Place your hands')}</h4><div class="bhand">${handSVG(plan)}</div><p class="bcap">${handCaption(plan)}</p><p class="bplace" id="bPlace">💡 ${L2('Les touches où poser tes doigts sont allumées sur ton clavier (le pouce clignote doucement). Pour vérifier ta position, appuie tes 5 doigts ensemble.','The keys for your fingers are lit on your keyboard (the thumb gently pulses). To check your position, press all 5 fingers together.')}</p>`:''}
    ${att.length?`<h4 class="bh">👀 ${L2('Points d’attention','Watch out for')}</h4><ul class="batt">${att.map(x=>`<li>${x}</li>`).join('')}</ul>`:''}
    ${sc?`<h4 class="bh">🎼 ${L2('Le morceau','The piece')} <small>${P.set.score==='staff'?L2('portée (solfège)','staff notation'):L2('notes en couleurs','colour notes')}</small></h4><div class="bscore" id="bScore">${sc.svg}</div>`:''}
    <div class="acts">${sc?`<button class="ghost" id="bListen">▶ ${L2('Écouter le morceau','Listen to the piece')}</button>`:''}<button class="ghost" id="bBack">${L2('Retour','Back')}</button><button class="go" id="bGo"><b>${L2('C’est parti !','Let’s go!')}</b></button></div>`;
   $('#brief').hidden=false;$('#brief .bcard').scrollTop=0;
   $('#bGo').onclick=()=>{briefStop();$('#brief').hidden=true;startLesson(i,rhythm,{go:1})};
-  $('#bBack').onclick=()=>{briefStop();$('#brief').hidden=true};
+  $('#bBack').onclick=()=>{briefStop();$('#brief').hidden=true;if(S.mode==='home')buildKeyboard(25)};
   const bl=$('#bListen');if(bl)bl.onclick=()=>{if(BRF.playing){briefStop();return}briefPlay(sc)}}
+function briefPlaceCheck(){if(!BRF||!BRF.pos||$('#brief').hidden)return;const held=m=>keys[m]&&keys[m].userData.held>0,msg=[];
+  ['R','L'].forEach(hh=>{const ps=BRF.pos[hh];if(!ps)return;const n=ps.filter(held).length;if(n===5&&!BRF.ok[hh]){BRF.ok[hh]=1;tone(84,.3)}
+    msg.push(BRF.ok[hh]?'✅ '+(hh==='R'?L2('Main droite en place !','Right hand in place!'):L2('Main gauche en place !','Left hand in place!')):n?`${hh==='R'?L2('Main droite','Right hand'):L2('Main gauche','Left hand')} : ${n}/5`:'')});
+  const el=$('#bPlace');if(el&&msg.some(Boolean)){el.innerHTML=msg.filter(Boolean).join(' · ');el.classList.toggle('ok',Object.keys(BRF.pos).every(hh=>BRF.ok[hh]))}}
 function briefStop(){if(!BRF)return;BRF.timers.forEach(clearTimeout);BRF.timers=[];BRF.playing=false;const b=$('#bListen');if(b)b.textContent='▶ '+L2('Écouter le morceau','Listen to the piece');document.querySelectorAll('#bScore .sc-e.cur').forEach(x=>x.classList.remove('cur'))}
 function briefPlay(sc){const{ev,l}=BRF,bps=(l.bpm||80)*(P.tempo[l.id]||+P.set.speed||1)/60,box=$('#bScore');BRF.playing=true;$('#bListen').textContent='■ '+L2('Arrêter','Stop');
   ev.forEach((e,i)=>BRF.timers.push(setTimeout(()=>{e.notes.forEach(m=>tone(m,.75));const g=box.querySelector(`.sc-e[data-i="${i}"]`);box.querySelectorAll('.sc-e.cur').forEach(x=>x.classList.remove('cur'));if(g){g.classList.add('cur');const x=sc.pad+e.t*sc.pxb;box.scrollLeft=Math.max(0,x-box.clientWidth*.35)}},e.t/bps*1000+150)));
@@ -1572,7 +1577,7 @@ function calEnd(){if(!CAL)return;clearTimeout(CAL.timer);$('#calStop').textConte
   const med=t.length%2?t[t.length>>1]:(t[t.length/2-1]+t[t.length/2])/2,sd=Math.sqrt(t.reduce((a,b)=>a+(b-med)**2,0)/t.length);P.set.lat=Math.round(med);save();lg('synchro','décalage mesuré '+P.set.lat+' ms (±'+Math.round(sd)+' ms, '+t.length+' notes)');
   $('#calRes').innerHTML=L2(`Décalage mesuré : <b>${P.set.lat>0?'+':''}${P.set.lat} ms</b> (régularité ±${Math.round(sd)} ms). Il est maintenant compensé.`,`Measured offset: <b>${P.set.lat>0?'+':''}${P.set.lat} ms</b> (steadiness ±${Math.round(sd)} ms). It is now compensated.`)+(sd>70?'<br>'+L2('Tes notes étaient assez irrégulières : refais la mesure en te concentrant sur le clic.','Your notes were rather uneven: try again, focusing on the click.'):'')}
 function calStat(){const s=$('#sCalStat');if(s)s.textContent=P.set.lat?L2('Décalage compensé : ','Compensated offset: ')+(P.set.lat>0?'+':'')+P.set.lat+' ms':L2('Pas encore calibré.','Not calibrated yet.')}
-function noteOn(m,src='touch',vel=.9){if(CAL){if(src==='mic')return;calTap();if(src!=='touch'){ensureAudio();tone(m,vel*.6,false)}return}
+function noteOn(m,src='touch',vel=.9){if(BRF&&BRF.pos)setTimeout(briefPlaceCheck);if(CAL){if(src==='mic')return;calTap();if(src!=='touch'){ensureAudio();tone(m,vel*.6,false)}return}
   while(m<LOW)m+=12;while(m>HIGH)m-=12;
   if(src!=='touch'&&src!=='kbd'){const t=performance.now(),r=NLAST[m];if(r&&!r.off&&t-r.t<300)return;NLAST[m]={t,off:false}}else delete NLAST[m];
   const k=keys[m];if(!k)return;
@@ -1584,7 +1589,7 @@ function noteOn(m,src='touch',vel=.9){if(CAL){if(src==='mic')return;calTap();if(
   else if(S.mode==='impro'&&S.phase!=='done'&&S.play>=0){if(isBlack(m)){good(m,true);if(Math.abs(S.play-Math.round(S.play))<.2){S.onbeat++;if(S.onbeat%8===0)pop('Pile sur le temps !',m,'#c06bff')}}else bad(m,null)}
 }
 function chordRelease(m){if(S.mode!=='song'||!S.evs||S.phase==='done')return;for(let j=S.idx;j<S.evs.length&&j<S.idx+4;j++){const e=S.evs[j];if(!e.done&&e.notes.length>1&&e.got&&e.got.has(m)&&!e.micAll)e.got.delete(m)}}
-function noteOff(m){while(m<LOW)m+=12;while(m>HIGH)m-=12;chordRelease(m);if(NLAST[m]){if(NLAST[m].off)return;NLAST[m].off=true}if(OUT&&outHeld.has(m))vOff(m);const k=keys[m];if(k)k.userData.held=Math.max(0,k.userData.held-1);if(!k||k.userData.held===0){if(PEDAL)SUS.add(m);else release(m)}}
+function noteOff(m){while(m<LOW)m+=12;while(m>HIGH)m-=12;chordRelease(m);if(BRF&&BRF.pos)setTimeout(briefPlaceCheck);if(NLAST[m]){if(NLAST[m].off)return;NLAST[m].off=true}if(OUT&&outHeld.has(m))vOff(m);const k=keys[m];if(k)k.userData.held=Math.max(0,k.userData.held-1);if(!k||k.userData.held===0){if(PEDAL)SUS.add(m);else release(m)}}
 
 // jeu libre : les notes s'envolent sur la piste
 const flyers=[];
@@ -1981,7 +1986,7 @@ function kontrol(){
   KWS.onclose=()=>{KWS=null;setTimeout(kontrol,2000)};
 }
 let KN=null;
-function kSend(lit,T){if(T-kT<.033)return;lit=lit.map(([n,b])=>[n,b>=2?2:0]);const s=JSON.stringify(lit);if(s===kLast)return;
+function kSend(lit,T){if(T-kT<.033)return;lit=lit.map(([n,b])=>[n,b>=3?2:b]);const s=JSON.stringify(lit);if(s===kLast)return;
   if(KN){kLast=s;kT=T;KN(lit)}else if(KWS&&KWS.readyState===1){kLast=s;kT=T;KWS.send('{"t":"lights","keys":'+s+'}')}}
 async function midiAuto(){try{const acc=await navigator.requestMIDIAccess();const bind=()=>{const names=[];acc.inputs.forEach(inp=>{names.push(inp.name);inp.onmidimessage=ev=>{const[s,d,v]=ev.data,c=s&240;if(midiDup(c,d,v,inp))return;if(c===144&&v>0){ensureAudio();noteOn(d,'midi',.4+v/200)}else if(c===128||(c===144&&v===0))noteOff(d);else if(c===176&&d===64)setPedal(v>=64,'midi')}});stat(names.length?'Notes reçues de : '+names.join(', '):'Aucun clavier MIDI détecté : branche-le en USB.')};bind();acc.onstatechange=bind}catch(e){stat('MIDI indisponible.')}}
 if(window.lumiNative){
@@ -2072,8 +2077,9 @@ function update(dt,T){
   for(const r of rings){const u=r.userData;if(u.t>=1){r.material.opacity=0;continue}u.t+=dt*2.2;const s=1+u.t*3;r.scale.set(s,s,s);r.material.opacity=(1-u.t)*.9}
   // lumières du vrai clavier
   if(KWS||KN){const lit=[],seen=new Set(),add=(n,b)=>{if(!seen.has(n)){seen.add(n);lit.push([n,b])}};
-    if(S.mode==='song'&&S.phase!=='done'){const e=S.evs[S.idx];
-      if(e){const near=S.play>e.t-1.5,blink=P.set.kBlink!=='off'&&near&&((T*2.4)%1)>.7;e.notes.forEach(n=>{if(!e.got.has(n))add(n,near?(blink?0:3):0)});
+    if(BRF&&BRF.pos&&!$('#brief').hidden){const ph=(T/1.6)%1;['R','L'].forEach(hh=>(BRF.pos[hh]||[]).forEach((n,i)=>add(n,BRF.ok&&BRF.ok[hh]?2:(i===0&&ph>.55?1:3))))}
+    else if(S.mode==='song'&&S.phase!=='done'){const e=S.evs[S.idx];
+      if(e){const near=S.play>e.t-1.5,ph=(T/1.2)%1,lv=P.set.kBlink==='off'?3:ph<.5?3:ph<.62?1:ph<.86?0:1;e.notes.forEach(n=>{if(!e.got.has(n))add(n,near?lv:0)});
         if(P.set.kNext!=='off')for(let j=S.idx+1;j<S.evs.length&&j<=S.idx+2;j++){const nx=S.evs[j];if(nx.t-S.play>(S.rhythm?2:8))break;nx.notes.forEach(n=>add(n,0))}}}
     else{for(const k of keyMeshes){const u=k.userData;if(u.glow>.25)add(u.m,u.glow>.6?3:1)}if(S.mode==='impro')for(let m=LOW;m<=HIGH;m++)if(isBlack(m))add(m,1)}
     kSend(lit,T)}
