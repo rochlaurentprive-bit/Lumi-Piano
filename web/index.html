@@ -2027,15 +2027,20 @@ async function setupOut(){
   try{MA=MA||await navigator.requestMIDIAccess()}catch(e){OUT=null;vs('MIDI indisponible ici : utilise l’app Mac Lumi Piano (ou Chrome sur Mac).');return}
   const outs=[...MA.outputs.values()].filter(o=>!/kontrol|komplete/i.test(o.name));
   $('#sOut').innerHTML=outs.length?outs.map(o=>`<option value="${esc(o.id)}">${esc(o.name)}</option>`).join(''):'<option value="">Aucune sortie MIDI</option>';
-  const pick=outs.find(o=>o.name===P.set.outName)||outs.find(o=>/iac|lumi/i.test(o.name))||outs[0];
+  const pick=outs.find(o=>o.name===P.set.outName)||outs.find(o=>/iac|lumi|gestionnaire/i.test(o.name))||outs[0];
   OUT=pick||null;if(pick){$('#sOut').value=pick.id;P.set.outName=pick.name}
   vs(pick?'Envoi vers « '+pick.name+' ». Dans ton logiciel, active cette entrée MIDI et ton clavier.':'Crée un bus « IAC » dans Configuration audio et MIDI (voir README), puis reviens ici.');
   MA.onstatechange=()=>{if(needOut())setupOut()};
 }
 $('#sSound').onclick=e=>{const b=e.target.closest('button');if(!b)return;P.set.sound=b.dataset.v;segs();save();setupOut()};
 [['#sSynOut','synOut'],['#sDrumOut','drumOut'],['#sAccOut','accOut'],['#sFwd','fwd']].forEach(([id,k])=>$(id).addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;P.set[k]=b.dataset.v;segs();save();setupOut()}));
-$('#vstBox').addEventListener('click',e=>{const b=e.target.closest('[data-vt]');if(!b||!OUT)return;const ch=+b.dataset.vt,t=performance.now();
-  if(ch===9)[36,42,38,42,36,42,38,42].forEach((n,i)=>vNote(9,n,.8,t+i*200,90));else(ch===2?[36,43,48]:ch===3?[[60,64,67]]:[60,64,67,72]).forEach((n,i)=>[].concat(n).forEach(x=>vNote(ch,x,.75,t+i*250,ch===3?900:220)))});
+$('#vstBox').addEventListener('click',async e=>{const b=e.target.closest('[data-vt]');if(!b)return;const vs=t=>{$('#vStat').innerHTML=t;lg('vst',t.replace(/<[^>]+>/g,''))};
+  if(!navigator.requestMIDIAccess){vs(L2('⚠️ Le MIDI n’est pas disponible ici. Utilise l’app Mac Lumi Piano.','⚠️ MIDI isn’t available here. Use the Lumi Piano Mac app.'));return}
+  if(!OUT)await setupOut();
+  if(!OUT){const n=MA?[...MA.outputs.values()].map(o=>o.name):[];vs(L2('⚠️ Aucune sortie MIDI trouvée'+(n.length?' (sorties vues : '+n.join(', ')+')':'')+'. Ouvre <b>Configuration audio et MIDI</b> → Fenêtre → Studio MIDI → double-clic sur <b>Gestionnaire IAC</b> → coche <b>« Le gestionnaire est en ligne »</b>, puis relance Lumi Piano.','⚠️ No MIDI output found'+(n.length?' (outputs seen: '+n.join(', ')+')':'')+'. Open <b>Audio MIDI Setup</b> → Window → MIDI Studio → double-click <b>IAC Driver</b> → tick <b>“Device is online”</b>, then restart Lumi Piano.'));return}
+  const ch=+b.dataset.vt,t=performance.now();
+  if(ch===9)[36,42,38,42,36,42,38,42].forEach((n,i)=>vNote(9,n,.8,t+i*200,90));else(ch===2?[36,43,48]:ch===3?[[60,64,67]]:[60,64,67,72]).forEach((n,i)=>[].concat(n).forEach(x=>vNote(ch,x,.75,t+i*250,ch===3?900:220)));
+  vs(L2(`✅ Notes envoyées sur le <b>canal ${ch+1}</b> vers « ${esc(OUT.name)} ». Si tu n’entends rien, vérifie que ton instrument écoute ce port et ce canal.`,`✅ Notes sent on <b>channel ${ch+1}</b> to “${esc(OUT.name)}”. If you hear nothing, check that your instrument listens to this port and channel.`))});
 $('#sOut').onchange=()=>{const o=MA&&MA.outputs.get($('#sOut').value);if(o){allOff();OUT=o;P.set.outName=o.name;save();setupOut()}};
 {const vv=$('#sVVol'),vl=$('#sVVolV'),show=()=>{const v=P.set.vvol!=null?+P.set.vvol:Math.min(1,(P.set.vol||.8)+.15);vv.value=v;vl.textContent=Math.round(v*100)+' %'};show();$('#setBtn').addEventListener('click',show);
   let tt=0;vv.oninput=e=>{P.set.vvol=+e.target.value;save();vl.textContent=Math.round(P.set.vvol*100)+' %';if(VCUR)VCUR.a.volume=P.set.vvol;clearTimeout(tt);tt=setTimeout(()=>{if(!VCUR&&P.set.voice!=='off')$('#sVoiceTest').click()},450)}}
