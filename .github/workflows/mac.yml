@@ -10,7 +10,7 @@ permissions:
 
 jobs:
   mac:
-    runs-on: macos-15-intel
+    runs-on: macos-15
     steps:
       - name: Récupérer le code (dépôt SHA-256)
         env:
