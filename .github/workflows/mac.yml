@@ -1,0 +1,56 @@
+name: App Mac
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  mac:
+    runs-on: macos-14
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Installer
+        run: npm install --no-audit --no-fund
+
+      - name: Préparer la page (bibliothèques hors ligne)
+        run: npm run prepare-web
+
+      - name: Construire l'app (Apple Silicon + Intel)
+        run: npx electron-builder --mac dir --arm64 --x64 --publish never -c.mac.identity=null
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: "false"
+
+      - name: Signature ad-hoc et DMG
+        run: |
+          set -e
+          for d in dist/mac-arm64 dist/mac; do
+            [ -d "$d" ] || continue
+            if [ "$d" = "dist/mac-arm64" ]; then arch="Apple-Silicon"; else arch="Intel"; fi
+            codesign --force --deep --sign - "$d/Lumi Piano.app"
+            codesign --verify --deep "$d/Lumi Piano.app"
+            mkdir -p "stage-$arch"
+            cp -R "$d/Lumi Piano.app" "stage-$arch/"
+            ln -s /Applications "stage-$arch/Applications"
+            hdiutil create -volname "Lumi Piano" -srcfolder "stage-$arch" -ov -format UDZO "dist/Lumi-Piano-$arch.dmg"
+          done
+          ls -la dist/*.dmg
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Lumi-Piano-mac
+          path: dist/*.dmg
+
+      - uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v1.${{ github.run_number }}
+          name: Lumi Piano 1.${{ github.run_number }}
+          files: dist/*.dmg

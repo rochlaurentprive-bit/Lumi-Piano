@@ -1,0 +1,35 @@
+{
+  "name": "lumi-piano",
+  "productName": "Lumi Piano",
+  "version": "1.0.0",
+  "description": "Apprendre le piano en couleurs, sans solfège, avec les lumières du Komplete Kontrol.",
+  "main": "main.js",
+  "private": true,
+  "scripts": {
+    "prepare-web": "node scripts/prepare.js",
+    "start": "node scripts/prepare.js && electron .",
+    "dist": "node scripts/prepare.js && electron-builder --mac dir --arm64 --x64 -c.mac.identity=null"
+  },
+  "dependencies": {
+    "node-hid": "3.4.0"
+  },
+  "devDependencies": {
+    "electron": "45.7.0",
+    "electron-builder": "26.18.0",
+    "three": "0.128.0"
+  },
+  "build": {
+    "appId": "be.lumipiano.app",
+    "productName": "Lumi Piano",
+    "npmRebuild": false,
+    "files": ["main.js", "preload.js", "app/**/*", "package.json"],
+    "mac": {
+      "category": "public.app-category.music",
+      "icon": "build/icon.png",
+      "hardenedRuntime": false,
+      "extendInfo": {
+        "NSMicrophoneUsageDescription": "Lumi Piano écoute ton piano pour reconnaître les notes jouées."
+      }
+    }
+  }
+}
