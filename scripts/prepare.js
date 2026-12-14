@@ -25,4 +25,5 @@ html = html
 if (/cdn\.jsdelivr|cdnjs/.test(html)) throw new Error('Une bibliothèque en ligne reste dans index.html');
 fs.writeFileSync(path.join(out, 'index.html'), html);
 fs.cpSync(path.join(root, 'web', 'voices'), path.join(out, 'voices'), { recursive: true });
+for (const name of ['ultimate.css','ultimate.js','academy.js']) fs.copyFileSync(path.join(root,'web',name),path.join(out,name));
 console.log('app/ prêt');
