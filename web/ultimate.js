@@ -1,0 +1,14 @@
+(()=>{'use strict';
+const key='lumipiano.v2', timerKey='lumi.ultimate.minutes';
+const button=document.createElement('button');button.id='ultimate-tools';button.textContent='✦ Ultimate';document.body.append(button);
+let panel,deadline=0,interval;
+const lang=()=>document.documentElement.lang==='en';
+function open(){if(panel)return;const en=lang();panel=document.createElement('section');panel.id='ultimate-panel';panel.setAttribute('role','dialog');panel.setAttribute('aria-modal','true');panel.innerHTML='<article><h2>LUMI Ultimate</h2><p>'+ (en?'Practice tools and portable profiles':'Outils de pratique et profils portables')+'</p><label>'+ (en?'Practice duration':'Durée de pratique')+' <select id="u-min"><option>5</option><option>10</option><option>20</option><option>30</option></select></label><button id="u-start">'+(en?'Start timer':'Démarrer le minuteur')+'</button><button id="u-export">'+(en?'Export profiles':'Exporter les profils')+'</button><label>'+ (en?'Restore profiles (replaces local data)':'Restaurer les profils (remplace les données locales)')+'<input id="u-import" type="file" accept=".json,application/json"></label><button id="u-close">'+(en?'Close':'Fermer')+'</button></article>';document.body.append(panel);
+const q=s=>panel.querySelector(s);q('#u-min').value=localStorage.getItem(timerKey)||'10';q('#u-close').onclick=close;
+q('#u-start').onclick=()=>{const n=Number(q('#u-min').value);localStorage.setItem(timerKey,String(n));deadline=Date.now()+n*60000;clearInterval(interval);interval=setInterval(()=>{const s=Math.max(0,Math.ceil((deadline-Date.now())/1000));button.textContent='✦ '+Math.floor(s/60)+':'+String(s%60).padStart(2,'0');if(!s){clearInterval(interval);button.textContent=lang()?'✦ Session complete':'✦ Séance terminée'}},250);close()};
+q('#u-export').onclick=()=>{const raw=localStorage.getItem(key);if(!raw){alert(en?'No profile yet':'Aucun profil');return}const url=URL.createObjectURL(new Blob([raw],{type:'application/json'}));const a=document.createElement('a');a.href=url;a.download='lumi-profiles.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),2000)};
+q('#u-import').onchange=async e=>{try{const f=e.target.files[0];if(!f||f.size>10000000)throw Error();const raw=await f.text(),d=JSON.parse(raw);if(!d||!d.players||typeof d.players!=='object'||Array.isArray(d.players)||!Object.values(d.players).every(p=>p&&typeof p.name==='string')||(d.cur&&!Object.hasOwn(d.players,d.cur)))throw Error();if(confirm(en?'Replace all local profiles?':'Remplacer tous les profils locaux ?')){localStorage.setItem(key,JSON.stringify(d));location.reload()}}catch{alert(en?'Invalid backup':'Sauvegarde invalide')}};
+q('#u-close').focus();}
+function close(){panel?.remove();panel=null;button.focus()}
+button.onclick=open;addEventListener('keydown',e=>{if(panel&&e.key==='Escape'){e.stopImmediatePropagation();close()}},true);
+})();
