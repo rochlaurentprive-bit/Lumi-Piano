@@ -3540,7 +3540,7 @@ $('#hardRes').onclick=e=>{const b=e.target.closest('[data-i]');if(!b)return;$('#
 $('#hardClose').onclick=()=>$('#hard').hidden=true;
 $('#hardBtn').onclick=openHard;$('#rHard').onclick=()=>{goHome();openHard()};
 
-window.__lumi={aid:()=>AID,non:(m)=>noteOn(m,'touch'),noff:(m)=>noteOff(m),jlaunch:(c)=>jamLaunch(Object.assign(jamCfg(),c||{})),gb:()=>GB,gj:()=>GJ,g:()=>({gsave,gStart,gAll,GT}),jam:()=>JAM,mix:()=>MIX.mAn,mixs:()=>mixState(),dbg:()=>({band:BAND,view:camera.view,mode:S.mode}),acc:()=>ACC.bars&&ACC.bars.map(c=>c.map(x=>nm(60+x)).join("-")),cal:()=>CAL,audit:()=>auditLessons(),log:()=>LOG,L:()=>L,get S(){return S},startLesson:(...a)=>startLesson(...a),find:id=>L.findIndex(l=>l.id===id)};
+window.__lumi={aid:()=>AID,non:(m)=>noteOn(m,'touch'),noff:(m)=>noteOff(m),jlaunch:(c)=>jamLaunch(Object.assign(jamCfg(),c||{})),gb:()=>GB,gj:()=>GJ,g:()=>({gsave,gStart,gAll,GT,gOpen,gClose,goHome}),jam:()=>JAM,mix:()=>MIX.mAn,mixs:()=>mixState(),dbg:()=>({band:BAND,view:camera.view,mode:S.mode}),acc:()=>ACC.bars&&ACC.bars.map(c=>c.map(x=>nm(60+x)).join("-")),cal:()=>CAL,audit:()=>auditLessons(),log:()=>LOG,L:()=>L,get S(){return S},startLesson:(...a)=>startLesson(...a),find:id=>L.findIndex(l=>l.id===id)};
 function startLesson(i,rhythm=false,o){
   ensureAudio();{const lz=L[i];if(lz&&!(o&&o.go)&&lz.type!=='impro'&&(P.set.brief==='always'||(P.set.brief!=='off'&&!mastered(lz.id)))){showBrief(i,rhythm);return}}
   const l=L[i];if(!l)return;hideAll();$('#play').hidden=false;$('#home').hidden=true;$('#tryme').hidden=true;
