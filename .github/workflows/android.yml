@@ -1,7 +1,7 @@
 name: App Android (APK)
 on:
   push:
-    branches: [main]
+    branches: [main, lumi-2-ultimate]
     paths: ['web/**', 'android/**', '.github/workflows/android.yml']
   workflow_dispatch:
 jobs:
@@ -23,6 +23,7 @@ jobs:
       - name: Préparer l'appli web hors ligne
         run: |
           npm install --no-audit --no-fund --ignore-scripts three@0.128.0
+          node scripts/test-academy.cjs
           node scripts/prepare.js
           mkdir -p android/app/src/main/assets
           cp -R app android/app/src/main/assets/app
