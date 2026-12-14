@@ -2173,7 +2173,7 @@ function gHit(e,off){e.ok=1;GT.hits++;GT.combo++;GT.best=Math.max(GT.best,GT.com
  e.fx=1;GT.sparks.push(...Array.from({length:14},()=>({e,t:0,a:Math.random()*Math.PI*2,v:.5+Math.random()})));if([10,25,50].includes(GT.combo))gFlash('Combo '+GT.combo+' !','#ff4dd2')}
 function gFlash(t,c,sub){GT.judge={t,c,sub,a:1}}
 function gFinish(){GT.done=true;gBandStop();const n=GT.ev.length,acc=GT.hits/Math.max(1,GT.hits+GT.miss+GT.err*.5),st=acc>=.9?3:acc>=.7?2:1;P.g.bestCombo=Math.max(P.g.bestCombo||0,GT.best);if(gCoachEnd(acc)){save();return}
- P.g.stars=P.g.stars||{};P.g.stars[GT.L.id]=Math.max(P.g.stars[GT.L.id]||0,st);const xp=GT.hits*2+st*10;P.g.xp=(P.g.xp||0)+xp;if(st>=2&&GT.L.ev.some(e=>e.n.length>2&&gBarre(e)))P.g.barreOk=1;const extra=gDailyEnd(st);save();gConfetti(st===3?220:st===2?110:40);
+ P.g.stars=P.g.stars||{};P.g.stars[GT.L.id]=Math.max(P.g.stars[GT.L.id]||0,st);const xp=GT.hits*2+st*10;P.g.xp=(P.g.xp||0)+xp;if(st>=2&&GT.L.ev.some(e=>e.n.length>2&&gBarre(e)))P.g.barreOk=1;const extra=gDailyEnd(st);P.g.hist=Array.isArray(P.g.hist)?P.g.hist:[];P.g.hist.push({d:Date.now(),id:GT.L.id,acc:Math.round(acc*100),st,bpm:Math.round(GT.bps*60),dur:Math.round((performance.now()-GT.t0)/1000),best:GT.best,n:GT.hits});if(P.g.hist.length>800)P.g.hist.splice(0,P.g.hist.length-800);save();gConfetti(st===3?220:st===2?110:40);
  try{if(AC)[523,659,784,1047].slice(0,st+1).forEach((f,i)=>{const o=AC.createOscillator(),g=AC.createGain(),t=AC.currentTime+.15+i*.14;o.type='triangle';o.frequency.value=f;g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.2,t+.01);g.gain.exponentialRampToValueAtTime(.0001,t+.7);o.connect(g);g.connect(master);o.start(t);o.stop(t+.75)})}catch(e){}
  const R=$('#gRes');R.hidden=false;R.classList.remove('pop');void R.offsetWidth;R.classList.add('pop');$('#gResT').innerHTML=`<span class="gstars">${[1,2,3].map(k=>`<i class="${k<=st?'on':''}" style="animation-delay:${.15+k*.22}s">★</i>`).join('')}</span>${['',L2('Continue !','Keep going!'),L2('Très bien !','Very good!'),L2('Parfait !','Perfect!')][st]}`;
  $('#gResS').textContent=L2(`${GT.hits} notes justes sur ${n} · précision ${Math.round(acc*100)} % · meilleur combo ${GT.best} · +${xp} XP`,`${GT.hits} correct notes out of ${n} · accuracy ${Math.round(acc*100)}% · best combo ${GT.best} · +${xp} XP`)+extra;trophCheck()}
@@ -3658,7 +3658,7 @@ function finish(){setTimeout(()=>{try{trophCheck()}catch(e){}},2500);if(JAM.on){
   if(P.last!==td){P.streak=P.last===day(y)?P.streak+1:1;P.last=td}
   if(P.today.d!==td)P.today={d:td,n:0};P.today.n++;
   P.best=Math.max(P.best||0,S.best);
-  P.hist.push({d:Date.now(),id,acc:Math.round(acc*100),st,bpm:Math.round(S.bps*60),xp:S.xp,dur:Math.round((performance.now()-S.t0)/1000),best:S.best,n:S.hits});if(P.hist.length>800)P.hist.splice(0,P.hist.length-800);
+  P.hist.push({timing:S.offs&&S.offs.length?Math.round(S.offs.reduce((a,b)=>a+Math.abs(b),0)/S.offs.length):null,d:Date.now(),id,acc:Math.round(acc*100),st,bpm:Math.round(S.bps*60),xp:S.xp,dur:Math.round((performance.now()-S.t0)/1000),best:S.best,n:S.hits});if(P.hist.length>800)P.hist.splice(0,P.hist.length-800);
   scheduleRev(id,st);
   S.tmsg='';S.tdir=0;
   if(P.set.adapt!=='off'&&S.mode==='song'){const f=S.tf;let nf=f;if(st===3&&acc>=.95)nf=Math.min(1.6,f+(f<1?.1:.05));else if(st===1)nf=Math.max(.5,f-.1);nf=Math.round(nf*20)/20;
