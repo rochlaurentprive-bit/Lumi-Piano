@@ -24,6 +24,7 @@ button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 <link rel="stylesheet" href="ultimate.css">
+<script src="academy.js"></script>
 </head>
 <body>
 <canvas id="gl"></canvas>
@@ -1207,6 +1208,7 @@ const PROG=[0,8,3,10];
    meta:M('Jouer une mélodie sur un ostinato de main gauche.','Play a melody over a left-hand ostinato.','Quand la main gauche devient automatique, la droite est libre de chanter.','Once the left hand runs on autopilot, the right is free to sing.','Apprends la main gauche seule jusqu’à pouvoir parler en la jouant.','Learn the left hand alone until you can talk while playing it.')})})}
 })();
 
+if(window.LumiAcademy){for(const c of LumiAcademy.piano()){const ch=CH.length;CH.push({n:c.n,en:c.en,c:c.c});for(const l of c.lessons)BASE.push({...l,ch});}}
 const BASE_CH=CH.length;let L=[];
 
 /* ================= TABLATURES ================= */
@@ -2085,7 +2087,7 @@ function gLessons(){const CH=[],add=(c,l)=>{l.lv=l.lv||c.lv||1;c.ls.push(l)},ch=
    ['Sixtes soul','3:9+1:8/1.5 3:7+1:7/.5 3:5+1:5/2 3:4+1:3/1.5 3:5+1:5/.5 3:7+1:7/2 3:9+1:8/1 3:7+1:7/1 3:5+1:5/1 3:4+1:3/1 3:5+1:5/4',4,'Glisse d’une sixte à l’autre sans lever les doigts : c’est le son des ballades soul.']
   ].forEach(([t,tab,lv,tip],i)=>add(c,{id:`g-oct${i}`,t,s:'Deux notes à la fois',bpm:76,lv,ev:gParse(tab),tip}))}
  return CH}
-let GCH=null;const gAll=()=>{GCH=GCH||gLessons();return GCH};
+let GCH=null;const gAll=()=>{GCH=GCH||gLessons().concat(window.LumiAcademy?LumiAcademy.guitar():[]);return GCH};
 // ---------- entrée audio (carte son) ----------
 async function gDevices(){try{const d=await navigator.mediaDevices.enumerateDevices();return d.filter(x=>x.kind==='audioinput')}catch(e){return[]}}
 async function gInput(){ensureAudio();const s=gset();try{if(GT.stream)GT.stream.getTracks().forEach(t=>t.stop())}catch(_){}
