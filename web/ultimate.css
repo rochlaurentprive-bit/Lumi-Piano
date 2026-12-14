@@ -11,3 +11,7 @@ button:focus-visible{outline:3px solid #8ce5ff;outline-offset:3px}
 #ultimate-panel{position:fixed;inset:0;z-index:10001;background:#050914dd;display:grid;place-items:center;padding:16px}
 #ultimate-panel article{width:min(520px,100%);max-height:90vh;overflow:auto;background:#111e33;border:1px solid #314663;border-radius:22px;padding:24px}
 #ultimate-panel button,#ultimate-panel label{display:block;margin:10px 0;padding:12px;border:1px solid #314663;border-radius:12px;width:100%;text-align:left}
+
+#ultimate-panel input,#ultimate-panel select{font:inherit;color:#f4f7ff;background:#0a1325;border:1px solid #526783;border-radius:8px;padding:8px;max-width:100%;user-select:text}
+#u-search{width:100%;margin-bottom:8px}#u-results{max-height:30vh;overflow:auto}#u-results button{margin:5px 0;padding:8px}
+@media(max-width:600px){#ultimate-tools{top:auto;bottom:max(12px,env(safe-area-inset-bottom));right:8px}#ultimate-panel article{padding:16px}}
