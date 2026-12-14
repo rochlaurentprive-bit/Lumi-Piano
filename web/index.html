@@ -2597,6 +2597,11 @@ function gbFig(o){const g=new THREE.Group(),skin=gbMat(o.skin||'#efc3a0',{roughn
  const torso=new THREE.Group();torso.position.y=.06;hips.add(torso);F.torso=torso;
  const prof=[[.27,0],[.28,.2],[.3,.45],[.35,.7],[.36,.86],[.3,.97],[.13,1.04]].map(([r,y])=>new THREE.Vector2(r,y));
  const tm=new THREE.Mesh(new THREE.LatheGeometry(prof,24),o.tank?shirt:shirt);tm.scale.z=.74;torso.add(tm);
+ // Ultimate costume tailoring: subtle seams and metallic stage accessories.
+ {const seam=gbMat(o.jacket||o.shirt||'#253047',{roughness:.65}),metal=gbMat('#bca16b',{metalness:.7,roughness:.35});
+  for(const side of [-1,1]){const edge=new THREE.Mesh(new THREE.BoxGeometry(.025,.56,.025),seam);edge.position.set(side*.16,.55,.23);edge.rotation.z=side*.16;torso.add(edge)}
+  if(o.jacket){for(let i=0;i<3;i++){const b=new THREE.Mesh(new THREE.SphereGeometry(.023,8,6),metal);b.position.set(.035,.32+i*.14,.235);torso.add(b)}}
+ }
  if(o.jacket){const jk=new THREE.Mesh(new THREE.LatheGeometry(prof.map(v=>new THREE.Vector2(v.x+.025,v.y)),24,Math.PI*.62,Math.PI*1.76),gbMat(o.jacket,{roughness:.5}));jk.scale.z=.76;torso.add(jk)}
  if(o.logo){const c=document.createElement('canvas');c.width=128;c.height=128;const x=c.getContext('2d');x.font='900 54px sans-serif';x.textAlign='center';x.fillStyle=o.logo;x.fillText('★',64,78);const p=new THREE.Mesh(new THREE.PlaneGeometry(.32,.32),new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(c),transparent:true}));p.position.set(0,.62,.262);torso.add(p)}
  const nk=new THREE.Mesh(new THREE.CylinderGeometry(.1,.11,.22,12),skin);nk.position.y=1.1;torso.add(nk);
