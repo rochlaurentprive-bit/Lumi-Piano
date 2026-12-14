@@ -2,7 +2,7 @@ name: App Mac
 
 on:
   push:
-    branches: [main]
+    branches: [main, lumi-2-ultimate]
   workflow_dispatch:
 
 permissions:
@@ -28,6 +28,9 @@ jobs:
 
       - name: Installer
         run: npm install --no-audit --no-fund
+
+      - name: Valider les exercices
+        run: node scripts/test-academy.cjs
 
       - name: Préparer la page (bibliothèques hors ligne)
         run: npm run prepare-web
@@ -59,6 +62,7 @@ jobs:
           path: dist/*.dmg
 
       - uses: softprops/action-gh-release@v2
+        if: github.ref == 'refs/heads/main'
         with:
           tag_name: v1.${{ github.run_number }}
           name: Lumi Piano 1.${{ github.run_number }}
