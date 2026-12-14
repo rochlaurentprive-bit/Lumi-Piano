@@ -1587,6 +1587,13 @@ function drumPat(st,q){const r={k:0,s:0,h:0,oh:0};switch(st){
 /* ================= MODE CONCERT ================= */
 const STG={on:false,g:null,heads:[],lasers:[],wall:null,beat:0,flash:0,col:new THREE.Color('#ff4dd2'),fq:null,t:0,lastB:-1};
 function stageBuild(){if(STG.g)return;const g=new THREE.Group();g.visible=false;scene.add(g);STG.g=g;
+  // Ultimate architectural concert backdrop: shared geometry and materials.
+  {const gold=new THREE.MeshStandardMaterial({color:0xb99a64,metalness:.65,roughness:.35}),dark=new THREE.MeshStandardMaterial({color:0x101a32,roughness:.72}),glow=new THREE.MeshBasicMaterial({color:0x67b9ff,transparent:true,opacity:.65});
+   const column=new THREE.CylinderGeometry(.42,.65,13,12),base=new THREE.BoxGeometry(1.7,.45,1.7),strip=new THREE.BoxGeometry(.06,11,.06);
+   for(let i=0;i<8;i++){const x=(i-3.5)*7.5,z=-36;const p=new THREE.Mesh(column,gold);p.position.set(x,6.5,z);g.add(p);const b=new THREE.Mesh(base,dark);b.position.set(x,.25,z);g.add(b);const l=new THREE.Mesh(strip,glow);l.position.set(x,6.5,z+.66);g.add(l)}
+   const archGeo=new THREE.TorusGeometry(8,.12,8,48,Math.PI);for(let i=0;i<3;i++){const a=new THREE.Mesh(archGeo,gold);a.position.set((i-1)*17,10,-36);g.add(a)}
+   const rail=new THREE.Mesh(new THREE.BoxGeometry(60,.18,.3),glow);rail.position.set(0,13,-36);g.add(rail);
+  }
   const coneM=c=>new THREE.MeshBasicMaterial({color:c,transparent:true,opacity:.16,blending:THREE.AdditiveBlending,depthWrite:false,side:THREE.DoubleSide});
   const cols=['#ff4dd2','#2ec4ff','#ffd23f','#3ddc84','#c06bff','#ff9f1c'];
   for(let i=0;i<6;i++){const piv=new THREE.Group();piv.position.set((i-2.5)*7,16,-18);const cone=new THREE.Mesh(new THREE.ConeGeometry(3.2,26,28,1,true),coneM(cols[i]));cone.position.y=-13;piv.add(cone);
