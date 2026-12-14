@@ -2,7 +2,7 @@ name: App Mac
 
 on:
   push:
-    branches: [main, lumi-2-ultimate]
+    branches: [main, lumi-2-ultimate, lumi-3-studio]
   workflow_dispatch:
 
 permissions:
